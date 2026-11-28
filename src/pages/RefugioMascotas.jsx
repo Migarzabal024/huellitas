@@ -94,7 +94,7 @@ export default function RefugioMascotas() {
               </div>
               <label className="btn-playful inline-block cursor-pointer text-xs font-bold text-white bg-[var(--color-forest)] px-3 py-2 rounded-full">
                 Subir foto
-                <input type="file" accept="image/*" className="hidden" onChange={handlePhoto} />
+                <input type="file" accept="image/*" capture="environment" className="hidden" onChange={handlePhoto} />
               </label>
             </div>
           </div>

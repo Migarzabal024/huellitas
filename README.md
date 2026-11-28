@@ -10,6 +10,19 @@ La app tiene **tres tipos de usuario**:
 - **Refugios / centros de adopción**: organizaciones que quieren hacer seguimiento post-adopción de las familias a las que les entregaron una mascota.
 - **Admin / super admin**: equipo de Huellitas, con un panel propio para gestionar y editar todas las cuentas de la plataforma.
 
+## Usuarios de prueba
+
+Para probar la app sin crear cuentas nuevas, podés usar estos accesos de ejemplo:
+
+| Perfil | Dónde ingresar | Email | Contraseña | Qué vas a ver |
+|---|---|---|---|---|
+| Adoptante | `/ingresar` → "Soy adoptante" | cualquier email (ej. `cami@email.com`) | cualquiera | Hogar de ejemplo "Camila Suárez y Nicolás Ibarra" con 2 mascotas (Lola y Rocky) |
+| Refugio | `/ingresar` → "Soy un refugio" | cualquier email | cualquiera | "Refugio Patitas Felices", con sus hogares adoptantes y mascotas en adopción |
+| Admin · Super admin | `/admin/ingresar` | `admin@huellitas.app` | cualquiera | Acceso total: Equipo, Configuración, eliminar cuentas |
+| Admin · Moderador | `/admin/ingresar` | `moderador@huellitas.app` | cualquiera | Puede editar/suspender/aprobar, pero no eliminar ni ver Equipo/Configuración |
+
+> En esta versión (todavía sin backend) el login de adoptante y de refugio no valida contra una base de usuarios real: cualquier combinación de email/contraseña entra con la cuenta de ejemplo de arriba. El login de admin sí distingue el rol según el email usado.
+
 ## Modelo de datos
 
 La app está modelada como una base de datos relacional real (hoy en memoria vía Context, pensada para mapear 1 a 1 a tablas de un backend futuro):

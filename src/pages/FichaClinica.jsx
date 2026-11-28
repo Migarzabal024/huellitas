@@ -53,7 +53,7 @@ export default function FichaClinica() {
           <p className="text-xs text-ink/50 mb-2">Subí una foto real para reconocerla fácil en toda la app.</p>
           <label className="btn-playful inline-block cursor-pointer text-xs font-bold text-white bg-[var(--color-forest)] px-3 py-1.5 rounded-full">
             Cambiar foto
-            <input type="file" accept="image/*" className="hidden" onChange={handlePhoto} />
+            <input type="file" accept="image/*" capture="environment" className="hidden" onChange={handlePhoto} />
           </label>
         </div>
       </div>
