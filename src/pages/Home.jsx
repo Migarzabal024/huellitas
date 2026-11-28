@@ -14,7 +14,7 @@ export default function Home() {
           <h1 className="text-2xl font-extrabold mt-1">Hola, {owner.name}</h1>
           <p className="text-ink/55 mt-1">{pet.name} tiene todo bajo control.</p>
         </div>
-        <div className="w-11 h-11 rounded-full bg-[var(--color-sand)] flex items-center justify-center text-xl">
+        <div className="w-12 h-12 bg-[var(--color-sand)] blob-shape flex items-center justify-center text-xl">
           🐕
         </div>
       </div>

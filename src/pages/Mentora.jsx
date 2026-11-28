@@ -55,7 +55,7 @@ export default function Mentora() {
         />
         <button
           type="submit"
-          className="w-11 h-11 rounded-full bg-[var(--color-coral)] text-white flex items-center justify-center shrink-0"
+          className="btn-playful w-11 h-11 rounded-full bg-[var(--color-coral)] text-[var(--color-ink)] flex items-center justify-center shrink-0"
         >
           ➤
         </button>

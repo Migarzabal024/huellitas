@@ -3,9 +3,13 @@ import { useNavigate } from 'react-router-dom';
 export default function Onboarding() {
   const navigate = useNavigate();
   return (
-    <div className="min-h-screen bg-[var(--color-forest)] flex flex-col">
-      <div className="flex-1 flex flex-col items-center justify-center text-center px-6 py-16 text-white">
-        <PawMark className="w-16 h-16 mb-8 opacity-90" />
+    <div className="min-h-screen bg-[var(--color-forest)] flex flex-col relative overflow-hidden">
+      <div className="absolute -top-16 -right-20 w-64 h-64 bg-[var(--color-sky)]/20 blob-shape" aria-hidden />
+      <div className="absolute -bottom-24 -left-16 w-72 h-72 bg-[var(--color-coral)]/15 blob-shape-alt" aria-hidden />
+      <div className="flex-1 flex flex-col items-center justify-center text-center px-6 py-16 text-white relative">
+        <div className="w-28 h-28 mb-8 bg-white/10 blob-shape flex items-center justify-center">
+          <PawMark className="w-14 h-14 opacity-95 text-[var(--color-mustard-soft)]" />
+        </div>
         <p className="uppercase tracking-[0.2em] text-xs font-semibold text-[var(--color-sand)] mb-4">
           Todo empieza acá
         </p>
@@ -16,14 +20,14 @@ export default function Onboarding() {
           Organizamos los cuidados de tu mascota y te conectamos con personas listas para ayudarte.
         </p>
       </div>
-      <div className="px-6 pb-10 flex items-center justify-between max-w-sm mx-auto w-full">
+      <div className="px-6 pb-10 flex items-center justify-between max-w-sm mx-auto w-full relative">
         <div className="flex gap-1.5">
           <span className="w-6 h-1.5 rounded-full bg-[var(--color-coral)]" />
           <span className="w-1.5 h-1.5 rounded-full bg-white/30" />
         </div>
         <button
           onClick={() => navigate('/cuestionario')}
-          className="inline-flex items-center gap-2 bg-[var(--color-coral)] hover:bg-[var(--color-coral-dark)] text-white font-semibold px-6 py-3 rounded-full transition-colors"
+          className="btn-playful inline-flex items-center gap-2 bg-[var(--color-coral)] hover:bg-[var(--color-coral-dark)] text-[var(--color-ink)] font-bold px-6 py-3 rounded-full shadow-lg"
         >
           Empezar
           <span aria-hidden>→</span>

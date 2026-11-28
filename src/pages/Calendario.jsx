@@ -69,7 +69,7 @@ export default function Calendario() {
                   <div
                     className={`relative w-full h-full flex items-center justify-center rounded-xl text-sm font-semibold ${
                       isToday
-                        ? 'bg-[var(--color-coral)] text-white'
+                        ? 'bg-[var(--color-coral)] text-[var(--color-ink)]'
                         : 'text-ink/80 hover:bg-[var(--color-sand)]/50'
                     }`}
                   >

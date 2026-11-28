@@ -48,7 +48,7 @@ export default function AppShell() {
 function Brand({ compact }) {
   return (
     <div className="flex items-center gap-2">
-      <div className="w-9 h-9 rounded-xl bg-[var(--color-forest)] text-white flex items-center justify-center font-bold">
+      <div className="w-9 h-9 blob-shape bg-[var(--color-forest)] text-[var(--color-mustard-soft)] flex items-center justify-center font-bold">
         H
       </div>
       {!compact && <span className="text-lg font-bold tracking-tight">Huellitas</span>}
