@@ -54,13 +54,17 @@ const initialFamilies = [
 ];
 
 export function AppProvider({ children }) {
+  // `role` is the single source of truth for which interface the current
+  // session is allowed to use: null (no elegido todavía), 'adoptante' or
+  // 'refugio'. Elegir un rol bloquea el acceso a las pantallas del otro.
+  const [role, setRole] = useState(null);
+
   const [onboardingDone, setOnboardingDone] = useState(false);
   const [experience, setExperience] = useState(null);
   const [tasks, setTasks] = useState(initialTasks);
   const [messages, setMessages] = useState(initialMessages);
   const [ownerAccount, setOwnerAccount] = useState(null);
 
-  const [refugioDone, setRefugioDone] = useState(false);
   const [shelter, setShelter] = useState({ name: 'Refugio Patitas Felices', email: '', city: 'Buenos Aires' });
   const [families] = useState(initialFamilies);
 
@@ -76,18 +80,56 @@ export function AppProvider({ children }) {
     ]);
   };
 
+  // Elegir un perfil deja al otro completamente inaccesible: cada acción
+  // que entra a un rol limpia por completo el estado del rol contrario.
+  const chooseAdoptante = () => {
+    setRole('adoptante');
+    setShelter({ name: 'Refugio Patitas Felices', email: '', city: 'Buenos Aires' });
+  };
+
+  const chooseRefugio = () => {
+    setRole('refugio');
+    setOnboardingDone(false);
+    setExperience(null);
+    setOwnerAccount(null);
+  };
+
   const registerOwner = (data) => {
+    chooseAdoptante();
     setOwnerAccount(data);
   };
 
+  const loginOwner = () => {
+    chooseAdoptante();
+    setOnboardingDone(true);
+  };
+
   const registerShelter = (data) => {
+    chooseRefugio();
     setShelter((prev) => ({ ...prev, ...data }));
-    setRefugioDone(true);
+  };
+
+  const loginShelter = () => {
+    chooseRefugio();
+  };
+
+  // Logout total: vuelve a la pantalla de elección de perfil y borra
+  // cualquier rastro de la sesión anterior (adoptante o refugio).
+  const logout = () => {
+    setRole(null);
+    setOnboardingDone(false);
+    setExperience(null);
+    setOwnerAccount(null);
+    setShelter({ name: 'Refugio Patitas Felices', email: '', city: 'Buenos Aires' });
   };
 
   const value = {
+    role,
+    isAdoptante: role === 'adoptante',
+    isRefugio: role === 'refugio',
     onboardingDone,
     setOnboardingDone,
+    chooseAdoptante,
     experience,
     setExperience,
     tasks,
@@ -100,12 +142,13 @@ export function AppProvider({ children }) {
     owner: { name: ownerAccount?.name?.split(' ')[0] || 'Cami' },
     ownerAccount,
     registerOwner,
+    loginOwner,
     mentor: { name: 'Marina Acosta', status: 'En línea · suele responder rápido' },
-    refugioDone,
-    setRefugioDone,
     shelter,
     registerShelter,
+    loginShelter,
     families,
+    logout,
   };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

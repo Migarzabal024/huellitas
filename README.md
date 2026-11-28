@@ -32,6 +32,17 @@ Desde la pantalla de entrada (`/`) o desde Ayuda hay un **instructivo paso a pas
 - **Familias** — listado buscable y filtrable de familias adoptantes con estado de adaptación
 - **Perfil** — datos de contacto de la organización
 
+## Separación estricta entre perfiles
+
+Cada sesión tiene **un único rol activo**: adoptante o refugio. Una vez que elegís uno (al registrarte o ingresar), la app bloquea por completo el acceso a las pantallas del otro perfil:
+
+- Un **adoptante** no puede entrar al panel del refugio (ni a su registro, login o pantalla de elección de perfil): cualquier intento lo devuelve directo a su propio `Inicio`.
+- Un **refugio** no puede entrar a las pantallas de adoptante (onboarding, registro, cuestionario, etc.): cualquier intento lo devuelve directo a su propio panel.
+- Cada interfaz tiene su propia navegación (sidebar/tabs) y **ningún menú enlaza al otro perfil**.
+- "Cerrar sesión" es la única forma de volver a la pantalla de elección de perfil y entrar con otro rol.
+
+Esto se valida automáticamente con tests de navegación (Playwright) que intentan forzar la URL del otro perfil estando logueado, y confirman que la app redirige en los dos sentidos. Ver capturas de esta protección más abajo.
+
 ## Capturas de pantalla
 
 ### Flujo de entrada, instructivo y creación de cuenta
@@ -67,6 +78,14 @@ Desde la pantalla de entrada (`/`) o desde Ayuda hay un **instructivo paso a pas
 | Panel del refugio (desktop) |
 |---|
 | ![Refugio desktop](docs/screenshots/18_refugio_desktop.png) |
+
+### Separación de interfaces en acción
+
+Estas capturas muestran una sesión activa intentando forzar la URL de la otra interfaz: en ambos casos la app bloquea el acceso y devuelve al usuario a su propia pantalla de inicio.
+
+| Adoptante intentando entrar al refugio → queda en su Inicio | Refugio intentando entrar a la app de adoptante → queda en su panel |
+|---|---|
+| ![Bloqueo: adoptante no accede a refugio](docs/screenshots/19_bloqueo_adoptante_no_ve_refugio.png) | ![Bloqueo: refugio no accede a adoptante](docs/screenshots/20_bloqueo_refugio_no_ve_adoptante.png) |
 
 ## Stack
 

@@ -8,11 +8,11 @@ const navItems = [
 ];
 
 export default function RefugioShell() {
-  const { setRefugioDone } = useApp();
+  const { logout: doLogout } = useApp();
   const navigate = useNavigate();
 
   const logout = () => {
-    setRefugioDone(false);
+    doLogout();
     navigate('/');
   };
 

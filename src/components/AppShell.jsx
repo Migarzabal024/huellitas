@@ -1,4 +1,5 @@
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useApp } from '../data/store';
 
 const navItems = [
   { to: '/inicio', label: 'Inicio', icon: HomeIcon },
@@ -9,6 +10,14 @@ const navItems = [
 ];
 
 export default function AppShell() {
+  const { logout } = useApp();
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    logout();
+    navigate('/');
+  };
+
   return (
     <div className="min-h-screen bg-[var(--color-cream)] md:flex">
       {/* Desktop sidebar */}
@@ -19,12 +28,15 @@ export default function AppShell() {
             <SideLink key={item.to} {...item} />
           ))}
         </nav>
-        <div className="mt-auto pt-6 text-xs text-ink/40">Huellitas · acompañamiento post-adopción</div>
+        <button onClick={handleLogout} className="mt-auto pt-6 text-xs text-ink/40 text-left hover:text-[var(--color-forest)]">
+          Cerrar sesión
+        </button>
       </aside>
 
       {/* Mobile top bar */}
       <header className="md:hidden sticky top-0 z-20 flex items-center justify-between px-5 py-4 bg-white/90 backdrop-blur border-b border-[var(--color-line)]">
         <Brand compact />
+        <button onClick={handleLogout} className="text-xs font-semibold text-ink/40">Salir</button>
       </header>
 
       <main className="flex-1 min-h-screen pb-24 md:pb-0">

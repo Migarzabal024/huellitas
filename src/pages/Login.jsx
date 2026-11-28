@@ -3,19 +3,19 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useApp } from '../data/store';
 
 export default function Login() {
-  const [role, setRole] = useState('adoptante');
+  const [selectedRole, setSelectedRole] = useState('adoptante');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const { setOnboardingDone, setRefugioDone } = useApp();
+  const { loginOwner, loginShelter } = useApp();
   const navigate = useNavigate();
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (role === 'adoptante') {
-      setOnboardingDone(true);
+    if (selectedRole === 'adoptante') {
+      loginOwner();
       navigate('/inicio');
     } else {
-      setRefugioDone(true);
+      loginShelter();
       navigate('/refugio/inicio');
     }
   };
@@ -31,18 +31,18 @@ export default function Login() {
         <div className="mt-6 inline-flex bg-white rounded-full card-shadow p-1 border border-[var(--color-line)]">
           <button
             type="button"
-            onClick={() => setRole('adoptante')}
+            onClick={() => setSelectedRole('adoptante')}
             className={`px-4 py-2 rounded-full text-sm font-semibold transition-colors ${
-              role === 'adoptante' ? 'bg-[var(--color-forest)] text-white' : 'text-ink/55'
+              selectedRole === 'adoptante' ? 'bg-[var(--color-forest)] text-white' : 'text-ink/55'
             }`}
           >
             Adoptante
           </button>
           <button
             type="button"
-            onClick={() => setRole('refugio')}
+            onClick={() => setSelectedRole('refugio')}
             className={`px-4 py-2 rounded-full text-sm font-semibold transition-colors ${
-              role === 'refugio' ? 'bg-[var(--color-forest)] text-white' : 'text-ink/55'
+              selectedRole === 'refugio' ? 'bg-[var(--color-forest)] text-white' : 'text-ink/55'
             }`}
           >
             Refugio
@@ -83,7 +83,7 @@ export default function Login() {
         <p className="mt-6 text-center text-sm text-ink/55">
           ¿No tenés cuenta?{' '}
           <Link
-            to={role === 'adoptante' ? '/bienvenida' : '/registro/refugio'}
+            to={selectedRole === 'adoptante' ? '/bienvenida' : '/registro/refugio'}
             className="font-semibold text-[var(--color-forest)] hover:underline"
           >
             Creá una acá
