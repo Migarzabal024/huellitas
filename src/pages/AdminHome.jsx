@@ -2,59 +2,74 @@ import { Link } from 'react-router-dom';
 import { useApp } from '../data/store';
 
 export default function AdminHome() {
-  const { adopters, shelters, families } = useApp();
+  const { households, shelters, allPets } = useApp();
 
-  const activeAdopters = adopters.filter((a) => a.status === 'Activo').length;
-  const suspendedAdopters = adopters.filter((a) => a.status === 'Suspendido').length;
+  const activeHouseholds = households.filter((h) => h.status !== 'Suspendido').length;
+  const suspendedHouseholds = households.filter((h) => h.status === 'Suspendido').length;
   const activeShelters = shelters.filter((s) => s.status === 'Activo').length;
   const pendingShelters = shelters.filter((s) => s.status === 'Pendiente de revisión').length;
-  const totalFamiliesTracked = shelters.reduce((sum, s) => sum + s.families, 0);
-  const alerts = families.filter((f) => f.alert).length;
+  const alerts = households.filter((h) => h.alert).length;
+  const soloHouseholds = households.filter((h) => h.members.length === 1).length;
+  const coupleHouseholds = households.filter((h) => h.members.length > 1).length;
+  const multiPetHouseholds = households.filter((h) => allPets.filter((p) => p.householdId === h.id).length > 1).length;
 
-  const recentAdopters = [...adopters].slice(0, 4);
+  const recentHouseholds = [...households].slice(0, 4);
   const recentShelters = [...shelters].slice(0, 4);
+
+  const petsOf = (householdId) => allPets.filter((p) => p.householdId === householdId);
 
   return (
     <div className="space-y-6">
       <div>
         <p className="text-xs font-semibold uppercase tracking-wide text-ink/40">Panel de administración</p>
         <h1 className="text-2xl font-extrabold mt-1">Indicadores generales</h1>
-        <p className="text-ink/55 mt-1">Vista global de todas las cuentas de Huellitas.</p>
+        <p className="text-ink/55 mt-1">Vista global de refugios, hogares adoptantes y mascotas.</p>
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <Stat value={adopters.length} label="Adoptantes totales" bg="bg-[var(--color-forest)]" text="text-white" />
+        <Stat value={households.length} label="Hogares adoptantes" bg="bg-[var(--color-forest)]" text="text-white" />
         <Stat value={shelters.length} label="Refugios totales" bg="bg-[var(--color-ink)]" text="text-white" />
-        <Stat value={totalFamiliesTracked} label="Familias en seguimiento" bg="bg-[var(--color-sand)]" text="text-[var(--color-ink)]" />
+        <Stat value={allPets.length} label="Mascotas en la plataforma" bg="bg-[var(--color-sand)]" text="text-[var(--color-ink)]" />
         <Stat value={alerts} label="Alertas activas" bg="bg-[var(--color-coral)]" text="text-[var(--color-ink)]" />
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <MiniStat value={activeAdopters} label="Adoptantes activos" />
-        <MiniStat value={suspendedAdopters} label="Adoptantes suspendidos" />
-        <MiniStat value={activeShelters} label="Refugios activos" />
+        <MiniStat value={soloHouseholds} label="Hogares individuales" />
+        <MiniStat value={coupleHouseholds} label="Hogares en pareja" />
+        <MiniStat value={multiPetHouseholds} label="Hogares con 2+ mascotas" />
         <MiniStat value={pendingShelters} label="Refugios pendientes" />
+      </div>
+
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <MiniStat value={activeHouseholds} label="Hogares activos" />
+        <MiniStat value={suspendedHouseholds} label="Hogares suspendidos" />
+        <MiniStat value={activeShelters} label="Refugios activos" />
+        <MiniStat value={shelters.length - activeShelters - pendingShelters} label="Refugios suspendidos" />
       </div>
 
       <div className="grid md:grid-cols-2 gap-5">
         <div>
           <div className="flex items-center justify-between mb-3">
-            <h3 className="text-lg font-bold">Últimos adoptantes</h3>
+            <h3 className="text-lg font-bold">Últimos hogares</h3>
             <Link to="/admin/adoptantes" className="text-sm font-semibold text-[var(--color-coral-dark)]">Ver todos</Link>
           </div>
           <div className="space-y-2">
-            {recentAdopters.map((a) => (
+            {recentHouseholds.map((h) => (
               <Link
-                key={a.id}
-                to={`/admin/adoptantes/${a.id}`}
+                key={h.id}
+                to={`/admin/adoptantes/${h.id}`}
                 className="flex items-center gap-3 bg-white rounded-2xl card-shadow px-4 py-3"
               >
-                <span className="w-9 h-9 bg-[var(--color-sage)] blob-shape flex items-center justify-center text-sm shrink-0">🐾</span>
-                <span className="flex-1 min-w-0">
-                  <span className="block font-semibold text-sm truncate">{a.name}</span>
-                  <span className="block text-xs text-ink/45 truncate">{a.email}</span>
+                <span className="w-9 h-9 bg-[var(--color-sage)] blob-shape flex items-center justify-center text-sm shrink-0">
+                  {h.members.length > 1 ? '👥' : '🐾'}
                 </span>
-                <AdminBadge status={a.status} />
+                <span className="flex-1 min-w-0">
+                  <span className="block font-semibold text-sm truncate">{h.members.join(' y ')}</span>
+                  <span className="block text-xs text-ink/45 truncate">
+                    {petsOf(h.id).length} mascota{petsOf(h.id).length !== 1 ? 's' : ''}
+                  </span>
+                </span>
+                <AdminBadge status={h.status} />
               </Link>
             ))}
           </div>
@@ -66,20 +81,23 @@ export default function AdminHome() {
             <Link to="/admin/refugios" className="text-sm font-semibold text-[var(--color-coral-dark)]">Ver todos</Link>
           </div>
           <div className="space-y-2">
-            {recentShelters.map((s) => (
-              <Link
-                key={s.id}
-                to={`/admin/refugios/${s.id}`}
-                className="flex items-center gap-3 bg-white rounded-2xl card-shadow px-4 py-3"
-              >
-                <span className="w-9 h-9 bg-[var(--color-mustard-soft)] blob-shape-alt flex items-center justify-center text-sm shrink-0">🏠</span>
-                <span className="flex-1 min-w-0">
-                  <span className="block font-semibold text-sm truncate">{s.name}</span>
-                  <span className="block text-xs text-ink/45 truncate">{s.city} · {s.families} familias</span>
-                </span>
-                <AdminBadge status={s.status} />
-              </Link>
-            ))}
+            {recentShelters.map((s) => {
+              const shelterHouseholdCount = households.filter((h) => h.shelterId === s.id).length;
+              return (
+                <Link
+                  key={s.id}
+                  to={`/admin/refugios/${s.id}`}
+                  className="flex items-center gap-3 bg-white rounded-2xl card-shadow px-4 py-3"
+                >
+                  <span className="w-9 h-9 bg-[var(--color-mustard-soft)] blob-shape-alt flex items-center justify-center text-sm shrink-0">🏠</span>
+                  <span className="flex-1 min-w-0">
+                    <span className="block font-semibold text-sm truncate">{s.name}</span>
+                    <span className="block text-xs text-ink/45 truncate">{s.city} · {shelterHouseholdCount} hogares</span>
+                  </span>
+                  <AdminBadge status={s.status} />
+                </Link>
+              );
+            })}
           </div>
         </div>
       </div>
@@ -115,6 +133,9 @@ function MiniStat({ value, label }) {
 export function AdminBadge({ status }) {
   const styles = {
     Activo: 'bg-[var(--color-sage)] text-[var(--color-forest-dark)]',
+    'Al día': 'bg-[var(--color-sage)] text-[var(--color-forest-dark)]',
+    'En adaptación': 'bg-[var(--color-mustard-soft)] text-[var(--color-ink)]',
+    'Requiere seguimiento': 'bg-[var(--color-coral)] text-[var(--color-ink)]',
     Suspendido: 'bg-[var(--color-coral)] text-[var(--color-ink)]',
     'Pendiente de revisión': 'bg-[var(--color-mustard-soft)] text-[var(--color-ink)]',
   };

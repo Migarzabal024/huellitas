@@ -2,7 +2,15 @@ import { Link } from 'react-router-dom';
 import { useApp } from '../data/store';
 
 export default function Home() {
-  const { pet, owner, tasks, toggleTask } = useApp();
+  const { pet, pets, selectedPetId, setSelectedPetId, household, owner, toggleTask } = useApp();
+
+  if (!pet) {
+    return <p className="text-ink/50">Todavía no cargaste ninguna mascota.</p>;
+  }
+
+  const greeting = household?.members?.length > 1
+    ? `Hola, ${household.members.join(' y ')}`
+    : `Hola, ${owner.name}`;
 
   return (
     <div className="space-y-6">
@@ -11,20 +19,42 @@ export default function Home() {
           <p className="text-xs font-semibold uppercase tracking-wide text-ink/40">
             Miércoles, 16 de septiembre
           </p>
-          <h1 className="text-2xl font-extrabold mt-1">Hola, {owner.name}</h1>
-          <p className="text-ink/55 mt-1">{pet.name} tiene todo bajo control.</p>
+          <h1 className="text-2xl font-extrabold mt-1">{greeting}</h1>
+          <p className="text-ink/55 mt-1">
+            {pets.length > 1 ? `Tus ${pets.length} mascotas tienen todo bajo control.` : `${pet.name} tiene todo bajo control.`}
+          </p>
         </div>
         <div className="w-12 h-12 bg-[var(--color-sand)] blob-shape flex items-center justify-center text-xl">
-          🐕
+          {pet.species === 'Gato' ? '🐱' : '🐕'}
         </div>
       </div>
 
+      {pets.length > 1 && (
+        <div className="flex gap-2 overflow-x-auto no-scrollbar">
+          {pets.map((p) => (
+            <button
+              key={p.id}
+              onClick={() => setSelectedPetId(p.id)}
+              className={`shrink-0 px-4 py-2 rounded-full text-sm font-semibold border transition-colors ${
+                p.id === pet.id
+                  ? 'bg-[var(--color-ink)] text-white border-[var(--color-ink)]'
+                  : 'bg-white text-ink/60 border-[var(--color-line)]'
+              }`}
+            >
+              {p.species === 'Gato' ? '🐱' : '🐕'} {p.name}
+            </button>
+          ))}
+        </div>
+      )}
+
       <div className="rounded-3xl card-shadow bg-gradient-to-br from-[var(--color-forest)] to-[var(--color-forest-dark)] text-white p-5">
-        <p className="text-xs uppercase tracking-wide text-white/60 font-semibold">Mi compañera</p>
+        <p className="text-xs uppercase tracking-wide text-white/60 font-semibold">
+          {pets.length > 1 ? `Mi compañera (${pets.length} mascotas)` : 'Mi compañera'}
+        </p>
         <div className="flex items-center justify-between mt-2">
           <div>
             <h2 className="text-2xl font-bold">{pet.name}</h2>
-            <p className="text-white/70 text-sm mt-0.5">{pet.age} · {pet.weight}</p>
+            <p className="text-white/70 text-sm mt-0.5">{pet.breed} · {pet.age} · {pet.weight}</p>
           </div>
           <div className="w-14 h-14 rounded-2xl bg-white/15 flex items-center justify-center text-2xl">🐾</div>
         </div>
@@ -46,9 +76,14 @@ export default function Home() {
           <p className="text-xs font-semibold uppercase tracking-wide text-ink/40">Para no olvidar</p>
           <Link to="/calendario" className="text-sm font-semibold text-[var(--color-coral)]">Ver calendario</Link>
         </div>
-        <h3 className="text-lg font-bold mb-3">Próximos cuidados</h3>
+        <h3 className="text-lg font-bold mb-3">Próximos cuidados de {pet.name}</h3>
         <div className="space-y-3">
-          {tasks.map((task) => (
+          {pet.tasks.length === 0 && (
+            <p className="text-sm text-ink/45 bg-white rounded-2xl card-shadow px-4 py-4">
+              {pet.name} no tiene cuidados pendientes cargados todavía.
+            </p>
+          )}
+          {pet.tasks.map((task) => (
             <button
               key={task.id}
               onClick={() => toggleTask(task.id)}

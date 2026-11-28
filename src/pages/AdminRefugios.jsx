@@ -4,11 +4,17 @@ import { useApp } from '../data/store';
 import { AdminBadge } from './AdminHome';
 
 export default function AdminRefugios() {
-  const { shelters } = useApp();
+  const { shelters, households, allPets } = useApp();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('Todos');
 
   const filters = ['Todos', 'Activo', 'Pendiente de revisión', 'Suspendido'];
+
+  const householdsOf = (shelterId) => households.filter((h) => h.shelterId === shelterId);
+  const petsOf = (shelterId) => {
+    const ids = householdsOf(shelterId).map((h) => h.id);
+    return allPets.filter((p) => ids.includes(p.householdId));
+  };
 
   const filtered = shelters.filter((s) => {
     const matchesQuery = (s.name + s.email + s.city).toLowerCase().includes(query.toLowerCase());
@@ -57,7 +63,9 @@ export default function AdminRefugios() {
             <span className="w-11 h-11 bg-[var(--color-mustard-soft)] blob-shape-alt flex items-center justify-center text-lg shrink-0">🏠</span>
             <div className="flex-1 min-w-0">
               <p className="font-semibold truncate">{s.name}</p>
-              <p className="text-sm text-ink/50 truncate">{s.city} · {s.families} familias acompañadas</p>
+              <p className="text-sm text-ink/50 truncate">
+                {s.city} · {householdsOf(s.id).length} hogares · {petsOf(s.id).length} mascotas
+              </p>
             </div>
             <AdminBadge status={s.status} />
             <span className="text-ink/30 text-lg">→</span>

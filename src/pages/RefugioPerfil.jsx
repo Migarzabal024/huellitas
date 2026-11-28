@@ -1,7 +1,7 @@
 import { useApp } from '../data/store';
 
 export default function RefugioPerfil() {
-  const { shelter, families } = useApp();
+  const { shelter, shelterHouseholds, shelterPets } = useApp();
 
   return (
     <div className="space-y-6">
@@ -12,21 +12,22 @@ export default function RefugioPerfil() {
 
       <div className="rounded-3xl card-shadow bg-gradient-to-br from-[var(--color-forest)] to-[var(--color-forest-dark)] text-white p-6">
         <div className="w-14 h-14 bg-white/15 blob-shape flex items-center justify-center text-2xl mb-4">🏠</div>
-        <h2 className="text-xl font-bold">{shelter.name}</h2>
-        <p className="text-white/70 text-sm mt-1">{shelter.city || 'Ciudad no especificada'}</p>
-        {shelter.email && <p className="text-white/70 text-sm">{shelter.email}</p>}
+        <h2 className="text-xl font-bold">{shelter?.name}</h2>
+        <p className="text-white/70 text-sm mt-1">{shelter?.city || 'Ciudad no especificada'}</p>
+        {shelter?.email && <p className="text-white/70 text-sm">{shelter.email}</p>}
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
-        <InfoCard label="Familias acompañadas" value={families.length} />
+      <div className="grid grid-cols-3 gap-3">
+        <InfoCard label="Hogares adoptantes" value={shelterHouseholds.length} />
+        <InfoCard label="Mascotas acompañadas" value={shelterPets.length} />
         <InfoCard label="Mentoras activas" value={3} />
       </div>
 
       <div className="rounded-2xl bg-white card-shadow px-5 py-4 space-y-3">
         <p className="font-semibold text-[var(--color-ink)]">Datos de contacto</p>
-        <Row label="Organización" value={shelter.name} />
-        <Row label="Email" value={shelter.email || '—'} />
-        <Row label="Ciudad" value={shelter.city || '—'} />
+        <Row label="Organización" value={shelter?.name} />
+        <Row label="Email" value={shelter?.email || '—'} />
+        <Row label="Ciudad" value={shelter?.city || '—'} />
       </div>
     </div>
   );

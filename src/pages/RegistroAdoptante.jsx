@@ -3,15 +3,25 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useApp } from '../data/store';
 
 export default function RegistroAdoptante() {
-  const [form, setForm] = useState({ name: '', email: '', password: '', petName: '' });
-  const { registerOwner } = useApp();
+  const { registerOwner, shelters } = useApp();
+  const [form, setForm] = useState({
+    name: '',
+    partnerName: '',
+    email: '',
+    password: '',
+    city: '',
+    petName: '',
+    petSpecies: 'Perro',
+    shelterId: shelters[0]?.id || '',
+  });
+  const [adoptaEnPareja, setAdoptaEnPareja] = useState(false);
   const navigate = useNavigate();
 
   const update = (key) => (e) => setForm((prev) => ({ ...prev, [key]: e.target.value }));
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    registerOwner(form);
+    registerOwner({ ...form, partnerName: adoptaEnPareja ? form.partnerName : '' });
     navigate('/cuestionario');
   };
 
@@ -28,9 +38,58 @@ export default function RegistroAdoptante() {
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <Field label="Tu nombre" value={form.name} onChange={update('name')} placeholder="Camila Suárez" />
+
+          <label className="flex items-center gap-2 text-sm font-semibold text-ink/70">
+            <input
+              type="checkbox"
+              checked={adoptaEnPareja}
+              onChange={(e) => setAdoptaEnPareja(e.target.checked)}
+              className="w-4 h-4 accent-[var(--color-forest)]"
+            />
+            Adoptamos en pareja
+          </label>
+          {adoptaEnPareja && (
+            <Field
+              label="Nombre de tu pareja"
+              value={form.partnerName}
+              onChange={update('partnerName')}
+              placeholder="Nicolás Ibarra"
+              required={false}
+            />
+          )}
+
           <Field label="Email" type="email" value={form.email} onChange={update('email')} placeholder="vos@email.com" />
           <Field label="Contraseña" type="password" value={form.password} onChange={update('password')} placeholder="••••••••" />
-          <Field label="Nombre de tu mascota" value={form.petName} onChange={update('petName')} placeholder="Lola" />
+          <Field label="Ciudad" value={form.city} onChange={update('city')} placeholder="Buenos Aires" />
+
+          <div>
+            <label className="block text-sm font-semibold text-ink/70 mb-1.5">¿De qué refugio adoptaste?</label>
+            <select
+              value={form.shelterId}
+              onChange={update('shelterId')}
+              className="w-full rounded-2xl border border-[var(--color-line)] bg-white px-4 py-3 text-sm outline-none focus:border-[var(--color-forest)]"
+            >
+              {shelters.map((s) => (
+                <option key={s.id} value={s.id}>{s.name} · {s.city}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Nombre de tu mascota" value={form.petName} onChange={update('petName')} placeholder="Lola" />
+            <div>
+              <label className="block text-sm font-semibold text-ink/70 mb-1.5">Especie</label>
+              <select
+                value={form.petSpecies}
+                onChange={update('petSpecies')}
+                className="w-full rounded-2xl border border-[var(--color-line)] bg-white px-4 py-3 text-sm outline-none focus:border-[var(--color-forest)]"
+              >
+                <option>Perro</option>
+                <option>Gato</option>
+                <option>Otro</option>
+              </select>
+            </div>
+          </div>
 
           <button
             type="submit"
@@ -51,13 +110,13 @@ export default function RegistroAdoptante() {
   );
 }
 
-function Field({ label, value, onChange, placeholder, type = 'text' }) {
+function Field({ label, value, onChange, placeholder, type = 'text', required = true }) {
   return (
     <div>
       <label className="block text-sm font-semibold text-ink/70 mb-1.5">{label}</label>
       <input
         type={type}
-        required
+        required={required}
         value={value}
         onChange={onChange}
         placeholder={placeholder}

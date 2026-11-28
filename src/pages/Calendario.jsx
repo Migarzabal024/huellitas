@@ -6,8 +6,6 @@ const monthNames = [
   'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
   'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
 ];
-const taskDays = new Set([18, 25]);
-
 function buildMonthGrid(year, month) {
   const first = new Date(year, month, 1);
   const startOffset = (first.getDay() + 6) % 7; // make Monday = 0
@@ -19,7 +17,10 @@ function buildMonthGrid(year, month) {
 }
 
 export default function Calendario() {
-  const { tasks } = useApp();
+  const { pets, household } = useApp();
+  // Agenda combinada: todas las mascotas del hogar (puede ser 1 o varias).
+  const tasks = pets.flatMap((p) => p.tasks.map((t) => ({ ...t, petName: p.name })));
+  const taskDays = new Set(tasks.map((t) => Number(t.date.split(' ')[0])));
   const [cursor, setCursor] = useState(new Date(2026, 8, 1)); // Sept 2026
   const today = 16;
   const cells = buildMonthGrid(cursor.getFullYear(), cursor.getMonth());
@@ -31,9 +32,13 @@ export default function Calendario() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-wide text-[var(--color-coral)]">Plan de Lola</p>
+        <p className="text-xs font-semibold uppercase tracking-wide text-[var(--color-coral)]">
+          {pets.length > 1 ? `Plan de ${pets.map((p) => p.name).join(' y ')}` : `Plan de ${pets[0]?.name || 'tu mascota'}`}
+        </p>
         <h1 className="text-2xl font-extrabold mt-1">Calendario</h1>
-        <p className="text-ink/55 mt-1">Sus próximos 6 meses de cuidados, en un solo lugar.</p>
+        <p className="text-ink/55 mt-1">
+          {household?.members?.length > 1 ? 'Sus' : 'Tus'} próximos 6 meses de cuidados, en un solo lugar.
+        </p>
       </div>
 
       <div className="bg-white rounded-3xl card-shadow p-5">
@@ -96,11 +101,19 @@ export default function Calendario() {
                 <span className="text-[10px] font-semibold text-ink/50">{task.date.split(' ')[1]}</span>
               </div>
               <div>
-                <p className="font-semibold">{task.title}</p>
+                <p className="font-semibold">
+                  {task.title}
+                  {pets.length > 1 && <span className="text-ink/40 font-normal"> · {task.petName}</span>}
+                </p>
                 <p className="text-sm text-ink/50">{task.subtitle}</p>
               </div>
             </div>
           ))}
+          {tasks.length === 0 && (
+            <p className="text-sm text-ink/45 bg-white rounded-2xl card-shadow px-4 py-4">
+              No hay cuidados cargados todavía.
+            </p>
+          )}
         </div>
       </div>
     </div>

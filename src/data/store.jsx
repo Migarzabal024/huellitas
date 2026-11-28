@@ -2,35 +2,18 @@ import { createContext, useContext, useState } from 'react';
 
 const AppContext = createContext(null);
 
-const initialTasks = [
-  {
-    id: 't1',
-    date: '18 SEP',
-    title: 'Refuerzo de vacuna',
-    subtitle: 'Vacuna séxtuple · Veterinaria Huellitas',
-    done: false,
-  },
-  {
-    id: 't2',
-    date: '25 SEP',
-    title: 'Desparasitación',
-    subtitle: '1 comprimido con el desayuno',
-    done: false,
-  },
-  {
-    id: 't3',
-    date: '02 OCT',
-    title: 'Transición de alimento',
-    subtitle: 'Comenzar mezcla 75% cachorro · 25% adulto',
-    done: false,
-  },
-];
-
-const initialMessages = [
-  { id: 'm1', from: 'mentora', text: '¡Hola, Cami! ¿Cómo están vos y Lola hoy?', time: '10:24' },
-  { id: 'm2', from: 'me', text: '¡Hola, Mari! Está comiendo un poco menos. ¿Es normal los primeros días?', time: '10:26' },
-  { id: 'm3', from: 'mentora', text: 'Sí, es muy común 🐾 Dale un par de días y avisame si sigue igual.', time: '10:27' },
-];
+// ---------------------------------------------------------------------
+// Modelo de datos (en memoria, pero pensado como un esquema relacional
+// real para cuando haya backend):
+//
+//   shelters (refugios)         1 ──< households (hogares adoptantes)
+//   households (hogar)          1 ──< pets (mascotas)
+//
+// Un refugio tiene muchos hogares adoptantes. Un hogar adoptante puede ser
+// una persona sola o una pareja (members: 1 o 2 nombres) y puede tener una
+// o varias mascotas. Todo referenciado por id (householdId, shelterId),
+// como claves foráneas de una base real.
+// ---------------------------------------------------------------------
 
 const faqs = [
   { id: 'f1', category: 'Adaptación', q: '¿Cómo sé si Lola está estresada?', a: 'Buscá señales como jadeo excesivo, esconderse o falta de apetito. Es normal las primeras semanas; si persiste más de 10 días, consultá a tu mentora.' },
@@ -40,33 +23,54 @@ const faqs = [
   { id: 'f5', category: 'Salud', q: '¿Cuándo es la próxima vacuna?', a: 'Vas a verla reflejada automáticamente en tu Calendario y en la Ficha clínica.' },
 ];
 
-const vaccines = [
-  { id: 'v1', date: '4 de septiembre de 2026', name: 'Vacuna séxtuple' },
-  { id: 'v2', date: '20 de agosto de 2026', name: 'Vacuna antirrábica' },
+const initialMessages = [
+  { id: 'm1', from: 'mentora', text: '¡Hola, Cami! ¿Cómo están vos y Lola hoy?', time: '10:24' },
+  { id: 'm2', from: 'me', text: '¡Hola, Mari! Está comiendo un poco menos. ¿Es normal los primeros días?', time: '10:26' },
+  { id: 'm3', from: 'mentora', text: 'Sí, es muy común 🐾 Dale un par de días y avisame si sigue igual.', time: '10:27' },
 ];
 
-const initialFamilies = [
-  { id: 'fa1', family: 'Cami & Nico', pet: 'Lola · Beagle, 2 años', status: 'En adaptación', since: '12 ago 2026', alert: false },
-  { id: 'fa2', family: 'Juan Pérez', pet: 'Max · Mestizo, 4 años', status: 'Al día', since: '3 jul 2026', alert: false },
-  { id: 'fa3', family: 'Fiorella G.', pet: 'Nina · Gata, 1 año', status: 'Requiere seguimiento', since: '28 oct 2026', alert: true },
-  { id: 'fa4', family: 'Diego & Sol', pet: 'Toby · Caniche, 3 años', status: 'Al día', since: '15 sep 2026', alert: false },
-  { id: 'fa5', family: 'Valentina R.', pet: 'Simón · Gato, 6 meses', status: 'En adaptación', since: '2 nov 2026', alert: false },
-];
-
-// Registro global de cuentas, visible y editable solo por el admin.
-const initialAdopters = [
-  { id: 'ad1', name: 'Camila Suárez', email: 'cami@email.com', pet: 'Lola', city: 'Buenos Aires', joined: '15 ago 2026', status: 'Activo' },
-  { id: 'ad2', name: 'Juan Pérez', email: 'juan.perez@email.com', pet: 'Max', city: 'La Plata', joined: '3 jul 2026', status: 'Activo' },
-  { id: 'ad3', name: 'Fiorella Gómez', email: 'fiorella.g@email.com', pet: 'Nina', city: 'Mar del Plata', joined: '28 oct 2026', status: 'Activo' },
-  { id: 'ad4', name: 'Diego Ramos', email: 'diego.ramos@email.com', pet: 'Toby', city: 'Rosario', joined: '10 sep 2026', status: 'Suspendido' },
-  { id: 'ad5', name: 'Valentina Rodríguez', email: 'valen.rodriguez@email.com', pet: 'Simón', city: 'Córdoba', joined: '2 nov 2026', status: 'Activo' },
-];
-
+// --- Refugios --------------------------------------------------------
 const initialShelters = [
-  { id: 'sh1', name: 'Refugio Patitas Felices', email: 'contacto@patitasfelices.org', city: 'Buenos Aires', families: 5, joined: '2 feb 2026', status: 'Activo' },
-  { id: 'sh2', name: 'Hogar de Huellitas', email: 'info@hogarhuellitas.org', city: 'Rosario', families: 12, joined: '18 abr 2026', status: 'Activo' },
-  { id: 'sh3', name: 'Adopta Una Mascota', email: 'hola@adoptaunamascota.org', city: 'Córdoba', families: 3, joined: '30 oct 2026', status: 'Pendiente de revisión' },
-  { id: 'sh4', name: 'Rescate Sur', email: 'contacto@rescatesur.org', city: 'Bahía Blanca', families: 7, joined: '12 jun 2026', status: 'Activo' },
+  { id: 'sh1', name: 'Refugio Patitas Felices', email: 'contacto@patitasfelices.org', city: 'Buenos Aires', joined: '2 feb 2026', status: 'Activo' },
+  { id: 'sh2', name: 'Hogar de Huellitas', email: 'info@hogarhuellitas.org', city: 'Rosario', joined: '18 abr 2026', status: 'Activo' },
+  { id: 'sh3', name: 'Adopta Una Mascota', email: 'hola@adoptaunamascota.org', city: 'Córdoba', joined: '30 oct 2026', status: 'Pendiente de revisión' },
+  { id: 'sh4', name: 'Rescate Sur', email: 'contacto@rescatesur.org', city: 'Bahía Blanca', joined: '12 jun 2026', status: 'Activo' },
+];
+
+// --- Hogares adoptantes (1 o 2 personas: puede ser pareja) ------------
+const initialHouseholds = [
+  { id: 'ho1', members: ['Camila Suárez', 'Nicolás Ibarra'], email: 'cami@email.com', city: 'Buenos Aires', shelterId: 'sh1', joined: '12 ago 2026', status: 'En adaptación', alert: false },
+  { id: 'ho2', members: ['Juan Pérez'], email: 'juan.perez@email.com', city: 'La Plata', shelterId: 'sh1', joined: '3 jul 2026', status: 'Al día', alert: false },
+  { id: 'ho3', members: ['Fiorella Gómez'], email: 'fiorella.g@email.com', city: 'Mar del Plata', shelterId: 'sh2', joined: '28 oct 2026', status: 'Requiere seguimiento', alert: true },
+  { id: 'ho4', members: ['Diego Ramos', 'Sol Medina'], email: 'diego.ramos@email.com', city: 'Rosario', shelterId: 'sh2', joined: '15 sep 2026', status: 'Al día', alert: false },
+  { id: 'ho5', members: ['Valentina Rodríguez'], email: 'valen.rodriguez@email.com', city: 'Córdoba', shelterId: 'sh4', joined: '2 nov 2026', status: 'En adaptación', alert: false },
+];
+
+// --- Mascotas (cada una pertenece a un único hogar, un hogar puede tener
+//     varias) ----------------------------------------------------------
+const initialPets = [
+  {
+    id: 'p1', householdId: 'ho1', name: 'Lola', species: 'Perro', breed: 'Beagle', sex: 'Hembra', age: '2 años', weight: '12,4 kg',
+    vaccines: [
+      { id: 'v1', date: '4 de septiembre de 2026', name: 'Vacuna séxtuple' },
+      { id: 'v2', date: '20 de agosto de 2026', name: 'Vacuna antirrábica' },
+    ],
+    tasks: [
+      { id: 't1', date: '18 SEP', title: 'Refuerzo de vacuna', subtitle: 'Vacuna séxtuple · Veterinaria Huellitas', done: false },
+      { id: 't2', date: '25 SEP', title: 'Desparasitación', subtitle: '1 comprimido con el desayuno', done: false },
+      { id: 't3', date: '02 OCT', title: 'Transición de alimento', subtitle: 'Comenzar mezcla 75% cachorro · 25% adulto', done: false },
+    ],
+  },
+  {
+    id: 'p2', householdId: 'ho1', name: 'Rocky', species: 'Perro', breed: 'Beagle mix', sex: 'Macho', age: '1 año', weight: '9 kg',
+    vaccines: [{ id: 'v3', date: '10 de octubre de 2026', name: 'Vacuna quíntuple' }],
+    tasks: [{ id: 't4', date: '20 SEP', title: 'Primera consulta veterinaria', subtitle: 'Chequeo general', done: false }],
+  },
+  { id: 'p3', householdId: 'ho2', name: 'Max', species: 'Perro', breed: 'Mestizo', sex: 'Macho', age: '4 años', weight: '18 kg', vaccines: [], tasks: [] },
+  { id: 'p4', householdId: 'ho3', name: 'Nina', species: 'Gato', breed: 'Siamés', sex: 'Hembra', age: '1 año', weight: '3,8 kg', vaccines: [], tasks: [] },
+  { id: 'p5', householdId: 'ho4', name: 'Toby', species: 'Perro', breed: 'Caniche', sex: 'Macho', age: '3 años', weight: '7 kg', vaccines: [], tasks: [] },
+  { id: 'p6', householdId: 'ho4', name: 'Mila', species: 'Gato', breed: 'Mestiza', sex: 'Hembra', age: '2 años', weight: '4 kg', vaccines: [], tasks: [] },
+  { id: 'p7', householdId: 'ho5', name: 'Simón', species: 'Gato', breed: 'Mestizo', sex: 'Macho', age: '6 meses', weight: '2,2 kg', vaccines: [], tasks: [] },
 ];
 
 const defaultSettings = {
@@ -76,8 +80,9 @@ const defaultSettings = {
   maintenanceMode: false,
 };
 
-let nextAdopterId = initialAdopters.length + 1;
 let nextShelterId = initialShelters.length + 1;
+let nextHouseholdId = initialHouseholds.length + 1;
+let nextPetId = initialPets.length + 1;
 
 export function AppProvider({ children }) {
   // `role` es la única fuente de verdad de qué interfaz puede usar la
@@ -87,20 +92,38 @@ export function AppProvider({ children }) {
 
   const [onboardingDone, setOnboardingDone] = useState(false);
   const [experience, setExperience] = useState(null);
-  const [tasks, setTasks] = useState(initialTasks);
   const [messages, setMessages] = useState(initialMessages);
-  const [ownerAccount, setOwnerAccount] = useState(null);
 
-  const [shelter, setShelter] = useState({ name: 'Refugio Patitas Felices', email: '', city: 'Buenos Aires' });
-  const [families] = useState(initialFamilies);
-
-  // Registros globales que administra el admin.
-  const [adopters, setAdopters] = useState(initialAdopters);
+  // Datos relacionales globales (lo que en un backend real serían tablas).
   const [shelters, setShelters] = useState(initialShelters);
+  const [households, setHouseholds] = useState(initialHouseholds);
+  const [pets, setPets] = useState(initialPets);
   const [settings, setSettings] = useState(defaultSettings);
 
-  const toggleTask = (id) => {
-    setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, done: !t.done } : t)));
+  // Qué hogar/refugio corresponde a la sesión actualmente logueada, y qué
+  // mascota del hogar se está viendo (un hogar puede tener varias).
+  const [currentHouseholdId, setCurrentHouseholdId] = useState(null);
+  const [currentShelterId, setCurrentShelterId] = useState(null);
+  const [selectedPetId, setSelectedPetId] = useState(null);
+
+  // --- Derivados: relaciones resueltas, como un JOIN ------------------
+  const household = households.find((h) => h.id === currentHouseholdId) || null;
+  const myPets = pets.filter((p) => p.householdId === currentHouseholdId);
+  const selectedPet = pets.find((p) => p.id === selectedPetId) || myPets[0] || null;
+
+  const shelter = shelters.find((s) => s.id === currentShelterId) || null;
+  const shelterHouseholds = households.filter((h) => h.shelterId === currentShelterId);
+  const shelterPets = pets.filter((p) => shelterHouseholds.some((h) => h.id === p.householdId));
+
+  const toggleTask = (taskId) => {
+    if (!selectedPet) return;
+    setPets((prev) =>
+      prev.map((p) =>
+        p.id !== selectedPet.id
+          ? p
+          : { ...p, tasks: p.tasks.map((t) => (t.id === taskId ? { ...t, done: !t.done } : t)) }
+      )
+    );
   };
 
   const sendMessage = (text) => {
@@ -111,53 +134,106 @@ export function AppProvider({ children }) {
     ]);
   };
 
+  // Alta de una mascota más para el hogar logueado (un hogar puede tener
+  // 1 o varias mascotas).
+  const addPet = (data) => {
+    if (!household) return;
+    const newPet = {
+      id: `p${nextPetId++}`,
+      householdId: household.id,
+      species: 'Perro',
+      sex: 'Sin dato',
+      age: '—',
+      weight: '—',
+      vaccines: [],
+      tasks: [],
+      ...data,
+    };
+    setPets((prev) => [...prev, newPet]);
+    setSelectedPetId(newPet.id);
+  };
+
   // Elegir un perfil deja a los otros dos completamente inaccesibles: cada
   // acción que entra a un rol limpia por completo el estado de los demás.
   const chooseAdoptante = () => {
     setRole('adoptante');
-    setShelter({ name: 'Refugio Patitas Felices', email: '', city: 'Buenos Aires' });
+    setCurrentShelterId(null);
   };
 
   const chooseRefugio = () => {
     setRole('refugio');
     setOnboardingDone(false);
     setExperience(null);
-    setOwnerAccount(null);
+    setCurrentHouseholdId(null);
+    setSelectedPetId(null);
   };
 
   const chooseAdmin = () => {
     setRole('admin');
     setOnboardingDone(false);
     setExperience(null);
-    setOwnerAccount(null);
-    setShelter({ name: 'Refugio Patitas Felices', email: '', city: 'Buenos Aires' });
+    setCurrentHouseholdId(null);
+    setSelectedPetId(null);
+    setCurrentShelterId(null);
   };
 
+  // Registro de un adoptante: crea el hogar (1 o 2 integrantes, según si
+  // adopta en pareja) y su primera mascota, ligados al refugio elegido.
   const registerOwner = (data) => {
     chooseAdoptante();
-    setOwnerAccount(data);
-    setAdopters((prev) => [
-      { id: `ad${nextAdopterId++}`, name: data.name, email: data.email, pet: data.petName, city: '—', joined: 'hoy', status: 'Activo' },
-      ...prev,
-    ]);
+    const members = [data.name, data.partnerName].filter(Boolean);
+    const newHousehold = {
+      id: `ho${nextHouseholdId++}`,
+      members,
+      email: data.email,
+      city: data.city || '—',
+      shelterId: data.shelterId || null,
+      joined: 'hoy',
+      status: 'En adaptación',
+      alert: false,
+    };
+    const newPet = {
+      id: `p${nextPetId++}`,
+      householdId: newHousehold.id,
+      name: data.petName,
+      species: data.petSpecies || 'Perro',
+      breed: '—',
+      sex: 'Sin dato',
+      age: '—',
+      weight: '—',
+      vaccines: [],
+      tasks: [],
+    };
+    setHouseholds((prev) => [newHousehold, ...prev]);
+    setPets((prev) => [...prev, newPet]);
+    setCurrentHouseholdId(newHousehold.id);
+    setSelectedPetId(newPet.id);
   };
 
   const loginOwner = () => {
     chooseAdoptante();
     setOnboardingDone(true);
+    setCurrentHouseholdId('ho1');
+    setSelectedPetId('p1');
   };
 
   const registerShelter = (data) => {
     chooseRefugio();
-    setShelter((prev) => ({ ...prev, ...data }));
-    setShelters((prev) => [
-      { id: `sh${nextShelterId++}`, name: data.name, email: data.email, city: data.city, families: 0, joined: 'hoy', status: 'Pendiente de revisión' },
-      ...prev,
-    ]);
+    const newShelter = {
+      id: `sh${nextShelterId++}`,
+      name: data.name,
+      email: data.email,
+      city: data.city,
+      joined: 'hoy',
+      status: 'Pendiente de revisión',
+    };
+    setShelters((prev) => [newShelter, ...prev]);
+    setCurrentShelterId(newShelter.id);
   };
 
   const loginShelter = () => {
     chooseRefugio();
+    setCurrentShelterId('sh1');
   };
 
   const loginAdmin = () => {
@@ -170,23 +246,26 @@ export function AppProvider({ children }) {
     setRole(null);
     setOnboardingDone(false);
     setExperience(null);
-    setOwnerAccount(null);
-    setShelter({ name: 'Refugio Patitas Felices', email: '', city: 'Buenos Aires' });
+    setCurrentHouseholdId(null);
+    setCurrentShelterId(null);
+    setSelectedPetId(null);
   };
 
-  // --- Funcionalidades propias del admin: editar y moderar cuentas ---
-  const updateAdopter = (id, data) => {
-    setAdopters((prev) => prev.map((a) => (a.id === id ? { ...a, ...data } : a)));
+  // --- Funcionalidades propias del admin: editar y moderar el registro
+  //     global de hogares adoptantes, sus mascotas y los refugios -------
+  const updateHousehold = (id, data) => {
+    setHouseholds((prev) => prev.map((h) => (h.id === id ? { ...h, ...data } : h)));
   };
 
-  const toggleAdopterStatus = (id) => {
-    setAdopters((prev) =>
-      prev.map((a) => (a.id === id ? { ...a, status: a.status === 'Activo' ? 'Suspendido' : 'Activo' } : a))
+  const toggleHouseholdStatus = (id) => {
+    setHouseholds((prev) =>
+      prev.map((h) => (h.id === id ? { ...h, status: h.status === 'Suspendido' ? 'Al día' : 'Suspendido' } : h))
     );
   };
 
-  const removeAdopter = (id) => {
-    setAdopters((prev) => prev.filter((a) => a.id !== id));
+  const removeHousehold = (id) => {
+    setHouseholds((prev) => prev.filter((h) => h.id !== id));
+    setPets((prev) => prev.filter((p) => p.householdId !== id)); // borrado en cascada de sus mascotas
   };
 
   const updateShelterRecord = (id, data) => {
@@ -205,6 +284,10 @@ export function AppProvider({ children }) {
 
   const removeShelter = (id) => {
     setShelters((prev) => prev.filter((s) => s.id !== id));
+    // Borrado en cascada: sin refugio, se eliminan sus hogares y mascotas.
+    const orphanHouseholdIds = households.filter((h) => h.shelterId === id).map((h) => h.id);
+    setHouseholds((prev) => prev.filter((h) => h.shelterId !== id));
+    setPets((prev) => prev.filter((p) => !orphanHouseholdIds.includes(p.householdId)));
   };
 
   const toggleSetting = (key) => {
@@ -221,31 +304,41 @@ export function AppProvider({ children }) {
     chooseAdoptante,
     experience,
     setExperience,
-    tasks,
-    toggleTask,
     messages,
     sendMessage,
     faqs,
-    vaccines,
-    pet: { name: 'Lola', age: '2 años', weight: '12,4 kg', sex: 'Hembra' },
-    owner: { name: ownerAccount?.name?.split(' ')[0] || 'Cami' },
-    ownerAccount,
+
+    // --- sesión de adoptante ---
+    household,
+    pets: myPets,
+    pet: selectedPet,
+    selectedPetId,
+    setSelectedPetId,
+    addPet,
+    toggleTask,
+    owner: { name: household?.members?.[0]?.split(' ')[0] || 'Cami' },
     registerOwner,
     loginOwner,
     mentor: { name: 'Marina Acosta', status: 'En línea · suele responder rápido' },
+
+    // --- sesión de refugio ---
     shelter,
+    shelterHouseholds,
+    shelterPets,
     registerShelter,
     loginShelter,
-    families,
+
     logout,
-    // admin
+
+    // --- admin: ve y edita TODO el registro global ---
     loginAdmin,
-    adopters,
     shelters,
+    households,
+    allPets: pets,
     settings,
-    updateAdopter,
-    toggleAdopterStatus,
-    removeAdopter,
+    updateHousehold,
+    toggleHouseholdStatus,
+    removeHousehold,
     updateShelterRecord,
     toggleShelterStatus,
     approveShelter,

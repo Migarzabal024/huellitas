@@ -10,6 +10,27 @@ La app tiene **tres tipos de usuario**:
 - **Refugios / centros de adopción**: organizaciones que quieren hacer seguimiento post-adopción de las familias a las que les entregaron una mascota.
 - **Admin / super admin**: equipo de Huellitas, con un panel propio para gestionar y editar todas las cuentas de la plataforma.
 
+## Modelo de datos
+
+La app está modelada como una base de datos relacional real (hoy en memoria vía Context, pensada para mapear 1 a 1 a tablas de un backend futuro):
+
+```
+shelters (refugios)          1 ───< households (hogares adoptantes)
+households (hogar adoptante) 1 ───< pets (mascotas)
+```
+
+- **Un refugio** tiene muchos **hogares adoptantes** (`household.shelterId`).
+- **Un hogar adoptante** puede ser **una persona o una pareja** (`household.members`: 1 o 2 nombres) y puede tener **una o varias mascotas** (`pet.householdId`).
+- Esto se cumple tanto para hogares que adoptaron de refugios distintos como para varios hogares dentro de un mismo refugio: nada asume "1 adoptante = 1 mascota" ni "1 refugio = 1 familia".
+
+Este modelo impacta en toda la app:
+
+- **Registro de adoptante**: tiene un checkbox "Adoptamos en pareja" (crea un hogar con 2 integrantes) y un selector del refugio de origen. Se puede seguir agregando mascotas al mismo hogar.
+- **Inicio / Ficha clínica (adoptante)**: si el hogar tiene más de una mascota, aparece un selector de mascotas (tabs) y cada una tiene sus propias tareas y vacunas.
+- **Calendario (adoptante)**: muestra la agenda combinada de todas las mascotas del hogar, etiquetando cada tarea con el nombre de la mascota cuando hay más de una.
+- **Panel del refugio**: "Hogares adoptantes" (no "adoptantes" sueltos) muestra cada hogar con sus integrantes y la lista de mascotas que tiene, y las estadísticas (hogares, mascotas, alertas) se calculan recorriendo esa relación.
+- **Panel de admin**: indicadores como "Hogares individuales", "Hogares en pareja" y "Hogares con 2+ mascotas", y cada refugio muestra sus hogares y mascotas calculados dinámicamente (join en memoria), no como contadores sueltos. Eliminar un hogar borra en cascada sus mascotas; eliminar un refugio borra en cascada sus hogares y mascotas.
+
 ## Cómo funciona (instructivo in-app)
 
 Desde la pantalla de entrada (`/`) o desde Ayuda hay un **instructivo paso a paso** (`/como-funciona`) con dos pestañas, una para adoptantes y otra para refugios, explicando el flujo completo de la app.
@@ -18,20 +39,20 @@ Desde la pantalla de entrada (`/`) o desde Ayuda hay un **instructivo paso a pas
 
 - **Entrada** — elegí si sos adoptante o refugio
 - **Onboarding** — bienvenida a la app
-- **Registro** — creación de cuenta del adoptante (nombre, mascota, email)
+- **Registro** — creación de cuenta (nombre, pareja opcional, refugio de origen, primera mascota, email)
 - **Cuestionario** — define el nivel de experiencia del adoptante
-- **Inicio** — resumen del día, próximos cuidados, acceso rápido
-- **Calendario** — agenda mensual con los próximos cuidados
-- **Ficha clínica** — vacunas, atenciones y alimentación de la mascota
+- **Inicio** — resumen del día, selector de mascota si el hogar tiene más de una, próximos cuidados
+- **Calendario** — agenda mensual combinada de todas las mascotas del hogar
+- **Ficha clínica** — vacunas, atenciones y alimentación de la mascota seleccionada
 - **Mentora** — chat en vivo con la mentora asignada
 - **Ayuda** — preguntas frecuentes por categoría, con link al instructivo
 
 ## Pantallas — Refugio / centro de adopción
 
 - **Registro de refugio** — creación de cuenta de la organización
-- **Inicio del refugio** — panel con estadísticas (familias activas, en adaptación, con alertas)
-- **Familias** — listado buscable y filtrable de familias adoptantes con estado de adaptación
-- **Perfil** — datos de contacto de la organización
+- **Inicio del refugio** — estadísticas (hogares adoptantes, mascotas acompañadas, en adaptación, con alertas)
+- **Familias** — listado buscable y filtrable de hogares adoptantes (personas o parejas), cada uno con sus mascotas
+- **Perfil** — datos de contacto de la organización y totales de hogares/mascotas
 
 ## Pantallas — Admin / super admin
 
@@ -113,6 +134,20 @@ Estas capturas muestran una sesión activa intentando forzar la URL de otra inte
 | Parámetros de la plataforma | Admin no puede entrar al refugio | Dashboard (desktop) |
 |---|---|---|
 | ![Admin configuración](docs/screenshots/27_admin_configuracion.png) | ![Bloqueo admin](docs/screenshots/28_admin_bloqueo_cruzado.png) | ![Admin desktop](docs/screenshots/29_admin_desktop.png) |
+
+### Modelo de datos en acción: hogares, parejas y varias mascotas
+
+| Inicio con 2 mascotas (selector) | Ficha clínica por mascota | Calendario combinado |
+|---|---|---|
+| ![Home multi-mascota](docs/screenshots/30_home_multi_mascota.png) | ![Ficha multi-mascota](docs/screenshots/31_ficha_multi_mascota.png) | ![Calendario multi-mascota](docs/screenshots/32_calendario_multi_mascota.png) |
+
+| Registro adoptando en pareja | Hogares del refugio (con sus mascotas) |
+|---|---|
+| ![Registro en pareja](docs/screenshots/33_registro_pareja.png) | ![Refugio hogares con mascotas](docs/screenshots/36_refugio_hogares_mascotas.png) |
+
+| Indicadores relacionales del admin | Listado de hogares (admin) | Editar hogar (admin) |
+|---|---|---|
+| ![Admin indicadores relacionales](docs/screenshots/37_admin_indicadores_relacionales.png) | ![Admin lista de hogares](docs/screenshots/38_admin_hogares_lista.png) | ![Admin editar hogar](docs/screenshots/39_admin_editar_hogar.png) |
 
 ## Stack
 

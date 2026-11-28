@@ -5,12 +5,12 @@ import { useApp } from '../data/store';
 export default function AdminEditarRefugio() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { shelters, updateShelterRecord, toggleShelterStatus, approveShelter, removeShelter } = useApp();
+  const { shelters, households, allPets, updateShelterRecord, toggleShelterStatus, approveShelter, removeShelter } = useApp();
   const record = shelters.find((s) => s.id === id);
+  const shelterHouseholds = households.filter((h) => h.shelterId === id);
+  const shelterPets = allPets.filter((p) => shelterHouseholds.some((h) => h.id === p.householdId));
 
-  const [form, setForm] = useState(
-    record || { name: '', email: '', city: '', families: 0 }
-  );
+  const [form, setForm] = useState(record || { name: '', email: '', city: '' });
   const [saved, setSaved] = useState(false);
 
   if (!record) {
@@ -23,8 +23,7 @@ export default function AdminEditarRefugio() {
   }
 
   const update = (key) => (e) => {
-    const value = key === 'families' ? Number(e.target.value) : e.target.value;
-    setForm((prev) => ({ ...prev, [key]: value }));
+    setForm((prev) => ({ ...prev, [key]: e.target.value }));
     setSaved(false);
   };
 
@@ -49,11 +48,15 @@ export default function AdminEditarRefugio() {
         <p className="text-ink/55 mt-1">Alta: {record.joined}</p>
       </div>
 
+      <div className="grid grid-cols-2 gap-3">
+        <InfoCard value={shelterHouseholds.length} label="Hogares adoptantes" />
+        <InfoCard value={shelterPets.length} label="Mascotas acompañadas" />
+      </div>
+
       <form onSubmit={handleSave} className="bg-white rounded-3xl card-shadow p-5 space-y-4">
         <Field label="Nombre del refugio" value={form.name} onChange={update('name')} />
         <Field label="Email de contacto" type="email" value={form.email} onChange={update('email')} />
         <Field label="Ciudad" value={form.city} onChange={update('city')} />
-        <Field label="Familias acompañadas" type="number" value={form.families} onChange={update('families')} />
 
         <div className="flex flex-wrap gap-3 pt-2">
           <button
@@ -83,11 +86,32 @@ export default function AdminEditarRefugio() {
             onClick={handleDelete}
             className="text-sm font-semibold text-ink/40 hover:text-[var(--color-coral-dark)] px-3"
           >
-            Eliminar refugio
+            Eliminar refugio (y sus hogares)
           </button>
         </div>
         {saved && <p className="text-sm font-semibold text-[var(--color-forest)]">Cambios guardados ✓</p>}
       </form>
+
+      <div>
+        <p className="text-sm font-bold mb-2">Hogares de este refugio ({shelterHouseholds.length})</p>
+        <div className="space-y-2">
+          {shelterHouseholds.map((h) => {
+            const hPets = allPets.filter((p) => p.householdId === h.id);
+            return (
+              <div key={h.id} className="flex items-center gap-3 bg-white rounded-2xl card-shadow px-4 py-3">
+                <span className="w-9 h-9 bg-[var(--color-sage)] blob-shape flex items-center justify-center text-sm shrink-0">
+                  {h.members.length > 1 ? '👥' : '🐾'}
+                </span>
+                <div className="flex-1 min-w-0">
+                  <p className="font-semibold text-sm">{h.members.join(' y ')}</p>
+                  <p className="text-xs text-ink/50">{hPets.length} mascota{hPets.length !== 1 ? 's' : ''} · {h.status}</p>
+                </div>
+              </div>
+            );
+          })}
+          {shelterHouseholds.length === 0 && <p className="text-sm text-ink/40">Sin hogares cargados.</p>}
+        </div>
+      </div>
     </div>
   );
 }
@@ -102,6 +126,15 @@ function Field({ label, value, onChange, type = 'text' }) {
         onChange={onChange}
         className="w-full rounded-2xl border border-[var(--color-line)] bg-[var(--color-cream)] px-4 py-3 text-sm outline-none focus:border-[var(--color-forest)]"
       />
+    </div>
+  );
+}
+
+function InfoCard({ value, label }) {
+  return (
+    <div className="rounded-2xl bg-[var(--color-sand)]/60 px-4 py-4 text-center">
+      <p className="text-2xl font-extrabold text-[var(--color-ink)]">{value}</p>
+      <p className="text-xs text-ink/55 mt-1">{label}</p>
     </div>
   );
 }

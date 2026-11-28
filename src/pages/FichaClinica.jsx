@@ -9,11 +9,16 @@ const tabs = [
 ];
 
 export default function FichaClinica() {
-  const { pet, vaccines } = useApp();
+  const { pet, pets, selectedPetId, setSelectedPetId } = useApp();
   const [tab, setTab] = useState('vacunas');
   const [query, setQuery] = useState('');
 
+  const vaccines = pet?.vaccines || [];
   const filtered = vaccines.filter((v) => v.name.toLowerCase().includes(query.toLowerCase()));
+
+  if (!pet) {
+    return <p className="text-ink/50">Todavía no cargaste ninguna mascota.</p>;
+  }
 
   return (
     <div className="space-y-6">
@@ -29,10 +34,28 @@ export default function FichaClinica() {
         <p className="text-ink/55 mt-1">Sus vacunas, visitas y alimentación, en un mismo lugar.</p>
       </div>
 
+      {pets.length > 1 && (
+        <div className="flex gap-2 overflow-x-auto no-scrollbar">
+          {pets.map((p) => (
+            <button
+              key={p.id}
+              onClick={() => setSelectedPetId(p.id)}
+              className={`shrink-0 px-4 py-2 rounded-full text-sm font-semibold border transition-colors ${
+                p.id === pet.id
+                  ? 'bg-[var(--color-ink)] text-white border-[var(--color-ink)]'
+                  : 'bg-white text-ink/60 border-[var(--color-line)]'
+              }`}
+            >
+              {p.name}
+            </button>
+          ))}
+        </div>
+      )}
+
       <div className="rounded-3xl card-shadow bg-gradient-to-br from-[var(--color-sand)] to-[var(--color-cream)] p-5 flex items-center justify-between">
         <div>
           <h2 className="text-xl font-bold">{pet.name}</h2>
-          <p className="text-sm text-ink/55 mt-0.5">{pet.age} · {pet.sex} · {pet.weight}</p>
+          <p className="text-sm text-ink/55 mt-0.5">{pet.breed} · {pet.age} · {pet.sex} · {pet.weight}</p>
         </div>
         <div className="w-14 h-14 rounded-2xl bg-white flex items-center justify-center text-2xl card-shadow">🐾</div>
       </div>
