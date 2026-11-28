@@ -80,7 +80,25 @@ Acceso desde un link discreto "Acceso administrador" al pie de la pantalla de En
 - **Editar adoptante** — formulario para corregir datos (nombre, email, mascota, ciudad), suspender/reactivar la cuenta o eliminarla.
 - **Refugios** — listado completo buscable y filtrable por estado (activo, pendiente de revisión, suspendido).
 - **Editar refugio** — formulario para corregir datos, **aprobar** un refugio pendiente de revisión, suspender/reactivar o eliminar.
-- **Configuración** — parámetros globales de la plataforma: verificación obligatoria de refugios nuevos, alertas automáticas de adaptación, permitir nuevos registros y modo mantenimiento.
+- **Configuración** — parámetros globales de la plataforma: verificación obligatoria de refugios nuevos, alertas automáticas de adaptación, permitir nuevos registros y modo mantenimiento. **Solo super admin.**
+- **Equipo** — gestión de cuentas de administrador (super admin y moderadores): invitar, ascender/bajar de rol, suspender o eliminar. **Solo super admin.**
+- **Auditoría** — historial de acciones administrativas (quién, qué y cuándo). Visible para super admin y moderador.
+
+## Roles diferenciados dentro del panel de admin
+
+El panel de administración ya no es un único rol plano: tiene **super admin** y **moderador**, con permisos distintos.
+
+- **Super admin**: acceso total. Puede editar y **eliminar** hogares adoptantes y refugios, aprobar refugios pendientes, cambiar parámetros globales de la plataforma (`Configuración`) y gestionar el **equipo de administración** (`Equipo`): invitar nuevos admins, ascender/bajar de rol, suspender o eliminar cuentas de admin.
+- **Moderador**: puede ver y editar hogares/refugios, suspender/reactivar y aprobar refugios, pero **no puede eliminar** cuentas ni entrar a `Equipo` o `Configuración` — esas pantallas están bloqueadas para su rol (si fuerza la URL, lo devuelve a su Inicio, igual que la separación entre adoptante/refugio/admin).
+- Demo: `admin@huellitas.app` (super admin) y `moderador@huellitas.app` (moderador) en el login de admin, con cualquier contraseña.
+
+## Historial de auditoría
+
+Nueva pantalla **Auditoría** (visible para ambos roles de admin): registra automáticamente cada acción administrativa de la sesión — quién la hizo, qué rol tenía, qué hizo (editar, suspender, aprobar, eliminar, cambiar un parámetro, gestionar un admin) y cuándo. Es el primer paso hacia un historial real de cambios por cuenta.
+
+## Convertir una mascota en adopción en un hogar adoptante
+
+Cuando un refugio concreta una adopción, puede ir a **Mascotas → "🎉 Marcar como adoptada"** sobre la ficha de esa mascota y cargar los datos de la familia (una persona o pareja, email, ciudad). Eso crea automáticamente un **hogar adoptante nuevo** con esa mascota (conservando su foto e información) y la saca del catálogo público de "Mascotas en adopción", sin tener que cargar todo de nuevo a mano.
 
 ## Separación estricta entre perfiles
 
@@ -196,6 +214,20 @@ Estas capturas muestran una sesión activa intentando forzar la URL de otra inte
 |---|---|
 | ![Adoptar desktop claro](docs/screenshots/54_adoptar_desktop_light.png) | ![Adoptar desktop oscuro](docs/screenshots/55_adoptar_desktop_dark.png) |
 
+### Roles de admin, auditoría y conversión de adopción
+
+| Inicio (super admin) | Equipo de administración | Auditoría con un registro |
+|---|---|---|
+| ![Super admin inicio](docs/screenshots/56_admin_roles_superadmin_home.png) | ![Equipo](docs/screenshots/57_admin_equipo.png) | ![Auditoría](docs/screenshots/58_admin_auditoria.png) |
+
+| Inicio (moderador, sin Equipo/Config) | Moderador no puede eliminar |
+|---|---|
+| ![Moderador inicio](docs/screenshots/59_admin_moderador_home.png) | ![Moderador sin eliminar](docs/screenshots/60_admin_moderador_sin_eliminar.png) |
+
+| Refugio: marcar mascota como adoptada | Nuevo hogar creado desde la ficha |
+|---|---|
+| ![Convertir adopción](docs/screenshots/61_refugio_convertir_adopcion_form.png) | ![Nueva familia](docs/screenshots/62_refugio_nueva_familia_convertida.png) |
+
 ## Stack
 
 - [Vite](https://vite.dev/) + [React](https://react.dev/)
@@ -223,6 +255,4 @@ npm run preview
 - Notificaciones push para recordatorios de cuidados y alertas del refugio
 - Asignación real de mentoras desde el panel del refugio
 - Mensajería directa entre refugio y familia adoptante
-- Roles y permisos diferenciados dentro del propio panel de admin (ej. moderador vs. super admin)
-- Historial de auditoría de las acciones del admin (quién suspendió o editó qué cuenta y cuándo)
-- Convertir una ficha de "mascota en adopción" directamente en un hogar adoptante cuando se concreta la adopción
+- Persistir el historial de auditoría entre sesiones (hoy vive en memoria y se reinicia al recargar)

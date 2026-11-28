@@ -4,10 +4,12 @@ import { useApp } from '../data/store';
 const speciesOptions = ['Perro', 'Gato', 'Otro'];
 
 export default function RefugioMascotas() {
-  const { shelterListings, addListing, updateListing, removeListing } = useApp();
+  const { shelterListings, addListing, updateListing, removeListing, adoptListing } = useApp();
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(emptyForm());
+  const [adoptingId, setAdoptingId] = useState(null);
+  const [adoptForm, setAdoptForm] = useState({ member1: '', member2: '', email: '', city: '' });
 
   function emptyForm() {
     return { name: '', species: 'Perro', breed: '', age: '', sex: 'Hembra', description: '', photo: '' };
@@ -44,6 +46,20 @@ export default function RefugioMascotas() {
       addListing(form);
     }
     setShowForm(false);
+  };
+
+  const openAdopt = (listing) => {
+    setAdoptingId(listing.id);
+    setAdoptForm({ member1: '', member2: '', email: '', city: '' });
+  };
+
+  const updateAdoptField = (key) => (e) => setAdoptForm((prev) => ({ ...prev, [key]: e.target.value }));
+
+  const handleAdoptSubmit = (e) => {
+    e.preventDefault();
+    if (!adoptForm.member1.trim() || !adoptForm.email.trim()) return;
+    adoptListing(adoptingId, adoptForm);
+    setAdoptingId(null);
   };
 
   return (
@@ -145,7 +161,53 @@ export default function RefugioMascotas() {
               <div className="flex gap-3 pt-2">
                 <button onClick={() => openEdit(l)} className="text-xs font-bold text-[var(--color-forest)]">Editar</button>
                 <button onClick={() => removeListing(l.id)} className="text-xs font-bold text-ink/40 hover:text-[var(--color-coral-dark)]">Quitar</button>
+                <button onClick={() => openAdopt(l)} className="text-xs font-bold text-[var(--color-coral-dark)] ml-auto">
+                  🎉 Marcar como adoptada
+                </button>
               </div>
+
+              {adoptingId === l.id && (
+                <form onSubmit={handleAdoptSubmit} className="mt-3 pt-3 border-t border-[var(--color-line)] space-y-2.5">
+                  <p className="text-xs font-bold text-ink/60">Datos de la familia que la adopta</p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      placeholder="Nombre adoptante"
+                      value={adoptForm.member1}
+                      onChange={updateAdoptField('member1')}
+                      className="rounded-xl border border-[var(--color-line)] bg-[var(--color-cream)] px-3 py-2 text-xs outline-none focus:border-[var(--color-forest)]"
+                    />
+                    <input
+                      placeholder="Pareja (opcional)"
+                      value={adoptForm.member2}
+                      onChange={updateAdoptField('member2')}
+                      className="rounded-xl border border-[var(--color-line)] bg-[var(--color-cream)] px-3 py-2 text-xs outline-none focus:border-[var(--color-forest)]"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      type="email"
+                      placeholder="Email"
+                      value={adoptForm.email}
+                      onChange={updateAdoptField('email')}
+                      className="rounded-xl border border-[var(--color-line)] bg-[var(--color-cream)] px-3 py-2 text-xs outline-none focus:border-[var(--color-forest)]"
+                    />
+                    <input
+                      placeholder="Ciudad"
+                      value={adoptForm.city}
+                      onChange={updateAdoptField('city')}
+                      className="rounded-xl border border-[var(--color-line)] bg-[var(--color-cream)] px-3 py-2 text-xs outline-none focus:border-[var(--color-forest)]"
+                    />
+                  </div>
+                  <div className="flex gap-3 pt-1">
+                    <button type="submit" className="btn-playful bg-[var(--color-forest)] text-white font-bold px-4 py-2 rounded-full text-xs">
+                      Confirmar adopción
+                    </button>
+                    <button type="button" onClick={() => setAdoptingId(null)} className="text-xs font-semibold text-ink/50">
+                      Cancelar
+                    </button>
+                  </div>
+                </form>
+              )}
             </div>
           </div>
         ))}

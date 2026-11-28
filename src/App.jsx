@@ -27,6 +27,8 @@ import AdminEditarAdoptante from './pages/AdminEditarAdoptante';
 import AdminRefugios from './pages/AdminRefugios';
 import AdminEditarRefugio from './pages/AdminEditarRefugio';
 import AdminConfiguracion from './pages/AdminConfiguracion';
+import AdminAdmins from './pages/AdminAdmins';
+import AdminAuditoria from './pages/AdminAuditoria';
 
 // Cada sesión tiene un único rol activo: adoptante, refugio o admin. Estos
 // guards hacen cumplir esa separación en los tres sentidos: no solo impiden
@@ -58,6 +60,16 @@ function RequireAdmin({ children }) {
   const { role, onboardingDone } = useApp();
   if (role === 'adoptante' || role === 'refugio') return <Navigate to={roleHome(role, onboardingDone)} replace />;
   if (role !== 'admin') return <Navigate to="/" replace />;
+  return children;
+}
+
+// Dentro del panel de admin, algunas pantallas (gestión de otros admins y
+// configuración global de la plataforma) son exclusivas del super admin.
+// Un moderador que intente entrar vuelve a su propio dashboard.
+function RequireSuperAdmin({ children }) {
+  const { role, isSuperAdmin } = useApp();
+  if (role !== 'admin') return <Navigate to="/" replace />;
+  if (!isSuperAdmin) return <Navigate to="/admin/inicio" replace />;
   return children;
 }
 
@@ -121,7 +133,23 @@ function AppRoutes() {
         <Route path="/admin/adoptantes/:id" element={<AdminEditarAdoptante />} />
         <Route path="/admin/refugios" element={<AdminRefugios />} />
         <Route path="/admin/refugios/:id" element={<AdminEditarRefugio />} />
-        <Route path="/admin/configuracion" element={<AdminConfiguracion />} />
+        <Route path="/admin/auditoria" element={<AdminAuditoria />} />
+        <Route
+          path="/admin/configuracion"
+          element={
+            <RequireSuperAdmin>
+              <AdminConfiguracion />
+            </RequireSuperAdmin>
+          }
+        />
+        <Route
+          path="/admin/admins"
+          element={
+            <RequireSuperAdmin>
+              <AdminAdmins />
+            </RequireSuperAdmin>
+          }
+        />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

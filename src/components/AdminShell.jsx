@@ -2,16 +2,22 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useApp } from '../data/store';
 import { ThemeToggle } from './AppShell';
 
-const navItems = [
+const baseNavItems = [
   { to: '/admin/inicio', label: 'Inicio', icon: HomeIcon },
   { to: '/admin/adoptantes', label: 'Adoptantes', icon: PawIcon },
   { to: '/admin/refugios', label: 'Refugios', icon: ShelterIcon },
+  { to: '/admin/auditoria', label: 'Auditoría', icon: LogIcon },
+];
+
+const superAdminNavItems = [
+  { to: '/admin/admins', label: 'Equipo', icon: TeamIcon },
   { to: '/admin/configuracion', label: 'Config.', icon: GearIcon },
 ];
 
 export default function AdminShell() {
-  const { logout: doLogout, theme, toggleTheme } = useApp();
+  const { logout: doLogout, theme, toggleTheme, isSuperAdmin, currentAdmin } = useApp();
   const navigate = useNavigate();
+  const navItems = isSuperAdmin ? [...baseNavItems, ...superAdminNavItems] : baseNavItems;
 
   const logout = () => {
     doLogout();
@@ -22,7 +28,12 @@ export default function AdminShell() {
     <div className="min-h-screen bg-[var(--color-cream)] md:flex">
       <aside className="hidden md:flex md:flex-col md:w-64 md:shrink-0 border-r border-[var(--color-line)] bg-white px-5 py-6">
         <Brand />
-        <nav className="mt-10 flex flex-col gap-1">
+        {currentAdmin && (
+          <p className="mt-3 text-xs font-semibold text-ink/50">
+            {currentAdmin.name} · <span className="text-[var(--color-forest)]">{currentAdmin.role}</span>
+          </p>
+        )}
+        <nav className="mt-6 flex flex-col gap-1">
           {navItems.map((item) => (
             <SideLink key={item.to} {...item} />
           ))}
@@ -129,6 +140,24 @@ function ShelterIcon({ className }) {
       <path d="M4 11.5 12 4l8 7.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
       <path d="M6 10v9a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-9" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
       <path d="M10 20v-5h4v5" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+    </svg>
+  );
+}
+function LogIcon({ className }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={className}>
+      <path d="M12 7.5V12l3 2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="12" cy="12" r="8.5" stroke="currentColor" strokeWidth="1.8" />
+    </svg>
+  );
+}
+function TeamIcon({ className }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={className}>
+      <circle cx="9" cy="8" r="2.8" stroke="currentColor" strokeWidth="1.8" />
+      <path d="M3.5 19c.8-3.2 3-4.8 5.5-4.8s4.7 1.6 5.5 4.8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      <circle cx="16.5" cy="7.5" r="2.2" stroke="currentColor" strokeWidth="1.6" />
+      <path d="M14.8 14.6c2.1.3 3.6 1.7 4.2 4.4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
     </svg>
   );
 }

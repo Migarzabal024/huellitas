@@ -10,7 +10,7 @@ export default function AdminLogin() {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    loginAdmin();
+    loginAdmin(email);
     navigate('/admin/inicio');
   };
 
@@ -60,6 +60,11 @@ export default function AdminLogin() {
             Ingresar como admin
           </button>
         </form>
+
+        <p className="mt-5 text-xs text-white/40 leading-relaxed">
+          Demo: <span className="text-white/60">admin@huellitas.app</span> (Super admin) o{' '}
+          <span className="text-white/60">moderador@huellitas.app</span> (Moderador), cualquier contraseña.
+        </p>
       </div>
     </div>
   );

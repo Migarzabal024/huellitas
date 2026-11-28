@@ -7,7 +7,7 @@ const statusOptions = ['En adaptación', 'Al día', 'Requiere seguimiento', 'Sus
 export default function AdminEditarAdoptante() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { households, allPets, shelters, updateHousehold, removeHousehold } = useApp();
+  const { households, allPets, shelters, updateHousehold, removeHousehold, isSuperAdmin } = useApp();
   const household = households.find((h) => h.id === id);
   const petsOfHousehold = allPets.filter((p) => p.householdId === id);
 
@@ -112,13 +112,17 @@ export default function AdminEditarAdoptante() {
           <button type="submit" className="btn-playful bg-[var(--color-forest)] text-white font-bold px-5 py-2.5 rounded-full text-sm">
             Guardar cambios
           </button>
-          <button
-            type="button"
-            onClick={handleDelete}
-            className="text-sm font-semibold text-ink/40 hover:text-[var(--color-coral-dark)] px-3"
-          >
-            Eliminar hogar (y sus mascotas)
-          </button>
+          {isSuperAdmin ? (
+            <button
+              type="button"
+              onClick={handleDelete}
+              className="text-sm font-semibold text-ink/40 hover:text-[var(--color-coral-dark)] px-3"
+            >
+              Eliminar hogar (y sus mascotas)
+            </button>
+          ) : (
+            <p className="text-xs text-ink/35 px-3 self-center">Eliminar es solo para super admin</p>
+          )}
         </div>
         {saved && <p className="text-sm font-semibold text-[var(--color-forest)]">Cambios guardados ✓</p>}
       </form>

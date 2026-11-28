@@ -5,7 +5,7 @@ import { useApp } from '../data/store';
 export default function AdminEditarRefugio() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { shelters, households, allPets, updateShelterRecord, toggleShelterStatus, approveShelter, removeShelter } = useApp();
+  const { shelters, households, allPets, updateShelterRecord, toggleShelterStatus, approveShelter, removeShelter, isSuperAdmin } = useApp();
   const record = shelters.find((s) => s.id === id);
   const shelterHouseholds = households.filter((h) => h.shelterId === id);
   const shelterPets = allPets.filter((p) => shelterHouseholds.some((h) => h.id === p.householdId));
@@ -81,13 +81,17 @@ export default function AdminEditarRefugio() {
           >
             {record.status === 'Activo' ? 'Suspender refugio' : 'Reactivar refugio'}
           </button>
-          <button
-            type="button"
-            onClick={handleDelete}
-            className="text-sm font-semibold text-ink/40 hover:text-[var(--color-coral-dark)] px-3"
-          >
-            Eliminar refugio (y sus hogares)
-          </button>
+          {isSuperAdmin ? (
+            <button
+              type="button"
+              onClick={handleDelete}
+              className="text-sm font-semibold text-ink/40 hover:text-[var(--color-coral-dark)] px-3"
+            >
+              Eliminar refugio (y sus hogares)
+            </button>
+          ) : (
+            <p className="text-xs text-ink/35 px-3 self-center">Eliminar es solo para super admin</p>
+          )}
         </div>
         {saved && <p className="text-sm font-semibold text-[var(--color-forest)]">Cambios guardados ✓</p>}
       </form>

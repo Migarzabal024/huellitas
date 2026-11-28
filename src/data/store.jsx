@@ -42,6 +42,13 @@ const initialMessages = [
   { id: 'm3', from: 'mentora', text: 'Sí, es muy común 🐾 Dale un par de días y avisame si sigue igual.', time: '10:27' },
 ];
 
+// --- Cuentas de administración (roles diferenciados dentro del propio
+//     panel de admin: super admin vs. moderador) -----------------------
+const initialAdmins = [
+  { id: 'a1', name: 'Marina Costa', email: 'admin@huellitas.app', role: 'Super admin', status: 'Activo', joined: '2 feb 2026' },
+  { id: 'a2', name: 'Pedro Luna', email: 'moderador@huellitas.app', role: 'Moderador', status: 'Activo', joined: '20 may 2026' },
+];
+
 // --- Refugios --------------------------------------------------------
 const initialShelters = [
   { id: 'sh1', name: 'Refugio Patitas Felices', email: 'contacto@patitasfelices.org', city: 'Buenos Aires', joined: '2 feb 2026', status: 'Activo' },
@@ -109,6 +116,7 @@ let nextShelterId = initialShelters.length + 1;
 let nextHouseholdId = initialHouseholds.length + 1;
 let nextPetId = initialPets.length + 1;
 let nextListingId = initialListings.length + 1;
+let nextAdminId = initialAdmins.length + 1;
 
 export function AppProvider({ children }) {
   // `role` es la única fuente de verdad de qué interfaz puede usar la
@@ -147,12 +155,34 @@ export function AppProvider({ children }) {
   const [pets, setPets] = useState(initialPets);
   const [listings, setListings] = useState(initialListings);
   const [settings, setSettings] = useState(defaultSettings);
+  const [admins, setAdmins] = useState(initialAdmins);
+  const [auditLog, setAuditLog] = useState([]);
 
   // Qué hogar/refugio corresponde a la sesión actualmente logueada, y qué
   // mascota del hogar se está viendo (un hogar puede tener varias).
   const [currentHouseholdId, setCurrentHouseholdId] = useState(null);
   const [currentShelterId, setCurrentShelterId] = useState(null);
+  const [currentAdminId, setCurrentAdminId] = useState(null);
   const [selectedPetId, setSelectedPetId] = useState(null);
+
+  const currentAdmin = admins.find((a) => a.id === currentAdminId) || null;
+  const isSuperAdmin = currentAdmin?.role === 'Super admin';
+
+  // Historial de auditoría: registra quién hizo qué acción administrativa
+  // y cuándo. Queda en orden del más reciente al más viejo.
+  const logAction = (action, target) => {
+    setAuditLog((prev) => [
+      {
+        id: `log${prev.length + 1}-${Date.now()}`,
+        adminName: currentAdmin?.name || 'Admin',
+        adminRole: currentAdmin?.role || '—',
+        action,
+        target,
+        time: new Date().toLocaleString('es-AR', { dateStyle: 'medium', timeStyle: 'short' }),
+      },
+      ...prev,
+    ]);
+  };
 
   // --- Derivados: relaciones resueltas, como un JOIN ------------------
   const household = households.find((h) => h.id === currentHouseholdId) || null;
@@ -326,8 +356,10 @@ export function AppProvider({ children }) {
     setCurrentShelterId('sh1');
   };
 
-  const loginAdmin = () => {
+  const loginAdmin = (email) => {
     chooseAdmin();
+    const match = admins.find((a) => a.email.toLowerCase() === (email || '').toLowerCase());
+    setCurrentAdminId(match ? match.id : admins[0]?.id || null);
   };
 
   // Logout total: vuelve a la pantalla de elección de perfil y borra
@@ -338,50 +370,136 @@ export function AppProvider({ children }) {
     setExperience(null);
     setCurrentHouseholdId(null);
     setCurrentShelterId(null);
+    setCurrentAdminId(null);
     setSelectedPetId(null);
   };
 
   // --- Funcionalidades propias del admin: editar y moderar el registro
   //     global de hogares adoptantes, sus mascotas y los refugios -------
+  // Cada acción queda registrada en el historial de auditoría con quién
+  // la hizo y cuándo.
   const updateHousehold = (id, data) => {
+    const h = households.find((x) => x.id === id);
     setHouseholds((prev) => prev.map((h) => (h.id === id ? { ...h, ...data } : h)));
+    logAction('Editó un hogar adoptante', h?.members?.join(' y ') || id);
   };
 
   const toggleHouseholdStatus = (id) => {
+    const h = households.find((x) => x.id === id);
+    const next = h?.status === 'Suspendido' ? 'Al día' : 'Suspendido';
     setHouseholds((prev) =>
       prev.map((h) => (h.id === id ? { ...h, status: h.status === 'Suspendido' ? 'Al día' : 'Suspendido' } : h))
     );
+    logAction(next === 'Suspendido' ? 'Suspendió un hogar adoptante' : 'Reactivó un hogar adoptante', h?.members?.join(' y ') || id);
   };
 
   const removeHousehold = (id) => {
+    const h = households.find((x) => x.id === id);
     setHouseholds((prev) => prev.filter((h) => h.id !== id));
     setPets((prev) => prev.filter((p) => p.householdId !== id)); // borrado en cascada de sus mascotas
+    logAction('Eliminó un hogar adoptante (y sus mascotas)', h?.members?.join(' y ') || id);
   };
 
   const updateShelterRecord = (id, data) => {
+    const s = shelters.find((x) => x.id === id);
     setShelters((prev) => prev.map((s) => (s.id === id ? { ...s, ...data } : s)));
+    logAction('Editó un refugio', s?.name || id);
   };
 
   const toggleShelterStatus = (id) => {
+    const s = shelters.find((x) => x.id === id);
+    const next = s?.status === 'Activo' ? 'Suspendido' : 'Activo';
     setShelters((prev) =>
       prev.map((s) => (s.id === id ? { ...s, status: s.status === 'Activo' ? 'Suspendido' : 'Activo' } : s))
     );
+    logAction(next === 'Suspendido' ? 'Suspendió un refugio' : 'Reactivó un refugio', s?.name || id);
   };
 
   const approveShelter = (id) => {
+    const s = shelters.find((x) => x.id === id);
     setShelters((prev) => prev.map((s) => (s.id === id ? { ...s, status: 'Activo' } : s)));
+    logAction('Aprobó un refugio pendiente de revisión', s?.name || id);
   };
 
   const removeShelter = (id) => {
+    const s = shelters.find((x) => x.id === id);
     setShelters((prev) => prev.filter((s) => s.id !== id));
     // Borrado en cascada: sin refugio, se eliminan sus hogares y mascotas.
     const orphanHouseholdIds = households.filter((h) => h.shelterId === id).map((h) => h.id);
     setHouseholds((prev) => prev.filter((h) => h.shelterId !== id));
     setPets((prev) => prev.filter((p) => !orphanHouseholdIds.includes(p.householdId)));
+    logAction('Eliminó un refugio (y sus hogares/mascotas)', s?.name || id);
   };
 
   const toggleSetting = (key) => {
     setSettings((prev) => ({ ...prev, [key]: !prev[key] }));
+    logAction('Cambió un parámetro de la plataforma', key);
+  };
+
+  // --- Gestión de cuentas de administrador (solo super admin) ----------
+  const addAdmin = (data) => {
+    const newAdmin = {
+      id: `a${nextAdminId++}`,
+      status: 'Activo',
+      joined: new Date().toLocaleDateString('es-AR', { day: 'numeric', month: 'short', year: 'numeric' }),
+      role: 'Moderador',
+      ...data,
+    };
+    setAdmins((prev) => [newAdmin, ...prev]);
+    logAction('Creó una cuenta de administrador', `${newAdmin.name} (${newAdmin.role})`);
+  };
+
+  const updateAdminRecord = (id, data) => {
+    const a = admins.find((x) => x.id === id);
+    setAdmins((prev) => prev.map((x) => (x.id === id ? { ...x, ...data } : x)));
+    logAction('Editó una cuenta de administrador', a?.name || id);
+  };
+
+  const toggleAdminStatus = (id) => {
+    const a = admins.find((x) => x.id === id);
+    const next = a?.status === 'Suspendido' ? 'Activo' : 'Suspendido';
+    setAdmins((prev) => prev.map((x) => (x.id === id ? { ...x, status: next } : x)));
+    logAction(next === 'Suspendido' ? 'Suspendió una cuenta de administrador' : 'Reactivó una cuenta de administrador', a?.name || id);
+  };
+
+  const removeAdmin = (id) => {
+    const a = admins.find((x) => x.id === id);
+    setAdmins((prev) => prev.filter((x) => x.id !== id));
+    logAction('Eliminó una cuenta de administrador', a?.name || id);
+  };
+
+  // --- Convertir una mascota en adopción en un hogar adoptante real,
+  //     cuando la adopción se concreta -----------------------------------
+  const adoptListing = (listingId, { member1, member2, email, city }) => {
+    const listing = listings.find((l) => l.id === listingId);
+    if (!listing) return;
+    const newHousehold = {
+      id: `ho${nextHouseholdId++}`,
+      members: [member1, member2].filter(Boolean),
+      email,
+      city,
+      shelterId: listing.shelterId,
+      joined: new Date().toLocaleDateString('es-AR', { day: 'numeric', month: 'short', year: 'numeric' }),
+      status: 'En adaptación',
+      alert: false,
+    };
+    const newPet = {
+      id: `p${nextPetId++}`,
+      householdId: newHousehold.id,
+      name: listing.name,
+      species: listing.species,
+      breed: listing.breed,
+      sex: listing.sex,
+      age: listing.age,
+      weight: '—',
+      photo: listing.photo,
+      vaccines: [],
+      tasks: [],
+    };
+    setHouseholds((prev) => [newHousehold, ...prev]);
+    setPets((prev) => [...prev, newPet]);
+    setListings((prev) => prev.filter((l) => l.id !== listingId));
+    logAction('Convirtió una mascota en adopción en un hogar adoptante', `${listing.name} → ${[member1, member2].filter(Boolean).join(' y ')}`);
   };
 
   const value = {
@@ -442,6 +560,15 @@ export function AppProvider({ children }) {
     approveShelter,
     removeShelter,
     toggleSetting,
+    admins,
+    currentAdmin,
+    isSuperAdmin,
+    addAdmin,
+    updateAdminRecord,
+    toggleAdminStatus,
+    removeAdmin,
+    auditLog,
+    adoptListing,
   };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
