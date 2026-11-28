@@ -31,6 +31,21 @@ Este modelo impacta en toda la app:
 - **Panel del refugio**: "Hogares adoptantes" (no "adoptantes" sueltos) muestra cada hogar con sus integrantes y la lista de mascotas que tiene, y las estadísticas (hogares, mascotas, alertas) se calculan recorriendo esa relación.
 - **Panel de admin**: indicadores como "Hogares individuales", "Hogares en pareja" y "Hogares con 2+ mascotas", y cada refugio muestra sus hogares y mascotas calculados dinámicamente (join en memoria), no como contadores sueltos. Eliminar un hogar borra en cascada sus mascotas; eliminar un refugio borra en cascada sus hogares y mascotas.
 
+## Modo claro / oscuro
+
+Toda la app tiene **modo oscuro**, con la misma paleta de colores (celeste, mostaza, crema y azul petróleo) reversionada para fondos oscuros: el celeste y el azul petróleo se invierten para dar contraste sobre fondos oscuros, mientras que el coral y la mostaza se mantienen vívidos a propósito (son los acentos de marca) en ambos temas.
+
+- El botón de sol/luna está disponible en los tres perfiles (sidebar de escritorio y header mobile) y también en la pantalla de Entrada, antes de elegir un perfil.
+- La preferencia se guarda y persiste entre sesiones.
+- Funciona igual para adoptantes, refugios y admin: cada pantalla, tarjeta y badge de estado se adapta sin perder legibilidad.
+
+## Fotos de mascotas
+
+- **El refugio** puede publicar fichas de **mascotas en adopción** (pantalla "Mascotas" del panel del refugio): sube una foto real desde su computadora, junto con nombre, especie, raza, edad, sexo y una descripción.
+- **El adoptante** puede ver esas fotos en una nueva pantalla **"Adoptar"**, con buscador y filtro por especie, antes incluso de haber adoptado.
+- Una vez que el adoptante registra su propia mascota, también puede subirle (o cambiarle) una foto real desde la Ficha clínica, y esa foto se usa en todas las tarjetas donde aparece la mascota (Inicio, selector de mascotas, Ficha clínica).
+- Las mascotas de los datos de ejemplo (y las que todavía no tienen foto subida) muestran un avatar ilustrado generado automáticamente, para que nunca se vea un espacio vacío.
+
 ## Cómo funciona (instructivo in-app)
 
 Desde la pantalla de entrada (`/`) o desde Ayuda hay un **instructivo paso a paso** (`/como-funciona`) con dos pestañas, una para adoptantes y otra para refugios, explicando el flujo completo de la app.
@@ -43,7 +58,8 @@ Desde la pantalla de entrada (`/`) o desde Ayuda hay un **instructivo paso a pas
 - **Cuestionario** — define el nivel de experiencia del adoptante
 - **Inicio** — resumen del día, selector de mascota si el hogar tiene más de una, próximos cuidados
 - **Calendario** — agenda mensual combinada de todas las mascotas del hogar
-- **Ficha clínica** — vacunas, atenciones y alimentación de la mascota seleccionada
+- **Ficha clínica** — vacunas, atenciones, alimentación y foto de la mascota seleccionada (se puede subir o cambiar)
+- **Adoptar** — catálogo de mascotas en adopción publicadas por los refugios, con foto, descripción y buscador
 - **Mentora** — chat en vivo con la mentora asignada
 - **Ayuda** — preguntas frecuentes por categoría, con link al instructivo
 
@@ -52,6 +68,7 @@ Desde la pantalla de entrada (`/`) o desde Ayuda hay un **instructivo paso a pas
 - **Registro de refugio** — creación de cuenta de la organización
 - **Inicio del refugio** — estadísticas (hogares adoptantes, mascotas acompañadas, en adaptación, con alertas)
 - **Familias** — listado buscable y filtrable de hogares adoptantes (personas o parejas), cada uno con sus mascotas
+- **Mascotas en adopción** — publicar, editar y quitar fichas de animales en adopción, cada una con foto (subida desde el dispositivo) e información
 - **Perfil** — datos de contacto de la organización y totales de hogares/mascotas
 
 ## Pantallas — Admin / super admin
@@ -149,6 +166,36 @@ Estas capturas muestran una sesión activa intentando forzar la URL de otra inte
 |---|---|---|
 | ![Admin indicadores relacionales](docs/screenshots/37_admin_indicadores_relacionales.png) | ![Admin lista de hogares](docs/screenshots/38_admin_hogares_lista.png) | ![Admin editar hogar](docs/screenshots/39_admin_editar_hogar.png) |
 
+### Modo claro / oscuro y fotos de mascotas
+
+| Entrada · claro | Entrada · oscuro |
+|---|---|
+| ![Entrada claro](docs/screenshots/40_entrada_light.png) | ![Entrada oscuro](docs/screenshots/41_entrada_dark.png) |
+
+| Inicio adoptante · claro | Inicio adoptante · oscuro |
+|---|---|
+| ![Inicio claro](docs/screenshots/42_adoptante_home_light.png) | ![Inicio oscuro](docs/screenshots/43_adoptante_home_dark.png) |
+
+| Catálogo "Adoptar" · claro | Catálogo "Adoptar" · oscuro |
+|---|---|
+| ![Adoptar claro](docs/screenshots/44_adoptar_light.png) | ![Adoptar oscuro](docs/screenshots/45_adoptar_dark.png) |
+
+| Foto en Ficha clínica · claro | Foto en Ficha clínica · oscuro |
+|---|---|
+| ![Ficha foto claro](docs/screenshots/46_ficha_foto_light.png) | ![Ficha foto oscuro](docs/screenshots/47_ficha_foto_dark.png) |
+
+| Refugio: Mascotas en adopción · claro | Publicando una mascota (foto subida) | Mascotas en adopción · oscuro |
+|---|---|---|
+| ![Refugio mascotas claro](docs/screenshots/48_refugio_mascotas_light.png) | ![Form publicar](docs/screenshots/49_refugio_publicar_form.png) | ![Refugio mascotas oscuro](docs/screenshots/50_refugio_mascotas_dark.png) |
+
+| Admin · claro | Admin · oscuro | Admin hogares · oscuro |
+|---|---|---|
+| ![Admin claro](docs/screenshots/51_admin_home_light.png) | ![Admin oscuro](docs/screenshots/52_admin_home_dark.png) | ![Admin hogares oscuro](docs/screenshots/53_admin_adoptantes_dark.png) |
+
+| Catálogo "Adoptar" desktop · claro | Catálogo "Adoptar" desktop · oscuro |
+|---|---|
+| ![Adoptar desktop claro](docs/screenshots/54_adoptar_desktop_light.png) | ![Adoptar desktop oscuro](docs/screenshots/55_adoptar_desktop_dark.png) |
+
 ## Stack
 
 - [Vite](https://vite.dev/) + [React](https://react.dev/)
@@ -172,10 +219,10 @@ npm run preview
 
 ## Próximos pasos
 
-- Conectar a un backend real (autenticación, base de datos de mascotas y familias, chat persistente)
+- Conectar a un backend real (autenticación, base de datos de mascotas y familias, chat persistente, almacenamiento real de imágenes en vez de archivos locales del navegador)
 - Notificaciones push para recordatorios de cuidados y alertas del refugio
-- Perfil de usuario y múltiples mascotas por familia
 - Asignación real de mentoras desde el panel del refugio
 - Mensajería directa entre refugio y familia adoptante
 - Roles y permisos diferenciados dentro del propio panel de admin (ej. moderador vs. super admin)
 - Historial de auditoría de las acciones del admin (quién suspendió o editó qué cuenta y cuándo)
+- Convertir una ficha de "mascota en adopción" directamente en un hogar adoptante cuando se concreta la adopción

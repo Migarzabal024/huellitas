@@ -1,14 +1,16 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useApp } from '../data/store';
+import { ThemeToggle } from './AppShell';
 
 const navItems = [
   { to: '/refugio/inicio', label: 'Inicio', icon: HomeIcon },
   { to: '/refugio/familias', label: 'Familias', icon: FamiliesIcon },
+  { to: '/refugio/mascotas', label: 'Mascotas', icon: PawIcon },
   { to: '/refugio/perfil', label: 'Perfil', icon: ProfileIcon },
 ];
 
 export default function RefugioShell() {
-  const { logout: doLogout } = useApp();
+  const { logout: doLogout, theme, toggleTheme } = useApp();
   const navigate = useNavigate();
 
   const logout = () => {
@@ -25,14 +27,20 @@ export default function RefugioShell() {
             <SideLink key={item.to} {...item} />
           ))}
         </nav>
-        <button onClick={logout} className="mt-auto pt-6 text-xs text-ink/40 text-left hover:text-[var(--color-forest)]">
-          Cerrar sesión
-        </button>
+        <div className="mt-auto pt-6 flex items-center justify-between">
+          <button onClick={logout} className="text-xs text-ink/40 text-left hover:text-[var(--color-forest)]">
+            Cerrar sesión
+          </button>
+          <ThemeToggle theme={theme} onToggle={toggleTheme} />
+        </div>
       </aside>
 
       <header className="md:hidden sticky top-0 z-20 flex items-center justify-between px-5 py-4 bg-white/90 backdrop-blur border-b border-[var(--color-line)]">
         <Brand compact />
-        <button onClick={logout} className="text-xs font-semibold text-ink/40">Salir</button>
+        <div className="flex items-center gap-3">
+          <ThemeToggle theme={theme} onToggle={toggleTheme} compact />
+          <button onClick={logout} className="text-xs font-semibold text-ink/40">Salir</button>
+        </div>
       </header>
 
       <main className="flex-1 min-h-screen pb-24 md:pb-0">
@@ -123,6 +131,17 @@ function ProfileIcon({ className }) {
     <svg viewBox="0 0 24 24" fill="none" className={className}>
       <circle cx="12" cy="8" r="3.5" stroke="currentColor" strokeWidth="1.8" />
       <path d="M4.5 20c1-4 4-6 7.5-6s6.5 2 7.5 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  );
+}
+function PawIcon({ className }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={className}>
+      <ellipse cx="12" cy="16" rx="5.2" ry="4.2" stroke="currentColor" strokeWidth="1.8" />
+      <ellipse cx="6" cy="9" rx="1.8" ry="2.4" stroke="currentColor" strokeWidth="1.8" />
+      <ellipse cx="11" cy="6" rx="1.8" ry="2.4" stroke="currentColor" strokeWidth="1.8" />
+      <ellipse cx="16.5" cy="6.5" rx="1.8" ry="2.4" stroke="currentColor" strokeWidth="1.8" />
+      <ellipse cx="19.5" cy="10.5" rx="1.8" ry="2.4" stroke="currentColor" strokeWidth="1.8" />
     </svg>
   );
 }

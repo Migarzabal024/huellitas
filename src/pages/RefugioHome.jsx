@@ -20,7 +20,7 @@ export default function RefugioHome() {
         <StatCard value={shelterHouseholds.length} label="Hogares adoptantes" bg="bg-[var(--color-forest)]" text="text-white" />
         <StatCard value={shelterPets.length} label="Mascotas acompañadas" bg="bg-[var(--color-ink)]" text="text-white" />
         <StatCard value={enAdaptacion} label="En adaptación" bg="bg-[var(--color-sand)]" text="text-[var(--color-ink)]" />
-        <StatCard value={alerts} label="Con alertas" bg="bg-[var(--color-coral)]" text="text-[var(--color-ink)]" />
+        <StatCard value={alerts} label="Con alertas" bg="bg-[var(--color-coral)]" text="text-[var(--color-ink-fixed)]" />
       </div>
 
       <div>
@@ -69,8 +69,8 @@ function StatCard({ value, label, bg, text }) {
 export function StatusBadge({ status }) {
   const styles = {
     'Al día': 'bg-[var(--color-sage)] text-[var(--color-forest-dark)]',
-    'En adaptación': 'bg-[var(--color-mustard-soft)] text-[var(--color-ink)]',
-    'Requiere seguimiento': 'bg-[var(--color-coral)] text-[var(--color-ink)]',
+    'En adaptación': 'bg-[var(--color-mustard-soft)] text-[var(--color-ink-fixed)]',
+    'Requiere seguimiento': 'bg-[var(--color-coral)] text-[var(--color-ink-fixed)]',
     'Suspendido': 'bg-ink/15 text-ink/60',
   };
   return (

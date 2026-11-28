@@ -77,7 +77,7 @@ export default function AdminEditarRefugio() {
           <button
             type="button"
             onClick={() => toggleShelterStatus(id)}
-            className="btn-playful bg-[var(--color-coral)] text-[var(--color-ink)] font-bold px-5 py-2.5 rounded-full text-sm"
+            className="btn-playful bg-[var(--color-coral)] text-[var(--color-ink-fixed)] font-bold px-5 py-2.5 rounded-full text-sm"
           >
             {record.status === 'Activo' ? 'Suspender refugio' : 'Reactivar refugio'}
           </button>

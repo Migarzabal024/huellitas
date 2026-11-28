@@ -13,10 +13,54 @@
   --color-line: #ead9b2;
   --color-sky: #7fd0e6;
   --color-mustard-soft: #fbe6a8;
+  /* Texto siempre oscuro, fijo entre temas: para texto sobre fondos de
+     acento vívidos (coral/mostaza) que no cambian de valor en modo oscuro,
+     así se mantiene el contraste en ambos temas. */
+  --color-ink-fixed: #163642;
+}
+
+/* Modo oscuro: misma paleta (celeste, mostaza, crema, azul petróleo),
+   reversionada para fondos oscuros. Coral y mostaza se mantienen vívidos
+   a propósito (son acentos), por eso el texto que va sobre ellos usa
+   --color-ink-fixed en vez de --color-ink. */
+:root[data-theme='dark'] {
+  --color-ink: #eaf5f8;
+  --color-forest: #7fd0e6;
+  --color-forest-dark: #bfe6f0;
+  --color-sage: #1c4450;
+  --color-cream: #0e262e;
+  --color-coral: #f3b728;
+  --color-coral-dark: #ffca4d;
+  --color-sand: #163c48;
+  --color-line: #2c5663;
+  --color-sky: #4fb9d6;
+  --color-mustard-soft: #4a3c1a;
+}
+
+:root[data-theme='dark'] .bg-white {
+  background-color: #123138;
+}
+
+:root[data-theme='dark'] .bg-white\/90 {
+  background-color: rgba(18, 49, 56, 0.9);
+}
+
+:root[data-theme='dark'] input,
+:root[data-theme='dark'] select,
+:root[data-theme='dark'] textarea {
+  color: var(--color-ink);
+}
+
+:root[data-theme='dark'] ::-webkit-scrollbar-thumb {
+  background: #2c5663;
 }
 
 * {
   box-sizing: border-box;
+}
+
+body {
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 html, body, #root {

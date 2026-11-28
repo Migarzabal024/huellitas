@@ -47,7 +47,7 @@ export default function AdminConfiguracion() {
       </div>
 
       {settings.maintenanceMode && (
-        <div className="rounded-2xl bg-[var(--color-coral)] text-[var(--color-ink)] px-5 py-4 text-sm font-semibold">
+        <div className="rounded-2xl bg-[var(--color-coral)] text-[var(--color-ink-fixed)] px-5 py-4 text-sm font-semibold">
           ⚠️ Modo mantenimiento activo: los adoptantes y refugios verán un aviso al ingresar.
         </div>
       )}

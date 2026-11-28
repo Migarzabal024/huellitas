@@ -74,7 +74,7 @@ export default function Login() {
           </div>
           <button
             type="submit"
-            className="btn-playful w-full bg-[var(--color-coral)] hover:bg-[var(--color-coral-dark)] text-[var(--color-ink)] font-bold px-6 py-3 rounded-full"
+            className="btn-playful w-full bg-[var(--color-coral)] hover:bg-[var(--color-coral-dark)] text-[var(--color-ink-fixed)] font-bold px-6 py-3 rounded-full"
           >
             Ingresar
           </button>

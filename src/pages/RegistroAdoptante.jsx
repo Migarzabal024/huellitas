@@ -12,12 +12,21 @@ export default function RegistroAdoptante() {
     city: '',
     petName: '',
     petSpecies: 'Perro',
+    petPhoto: '',
     shelterId: shelters[0]?.id || '',
   });
   const [adoptaEnPareja, setAdoptaEnPareja] = useState(false);
   const navigate = useNavigate();
 
   const update = (key) => (e) => setForm((prev) => ({ ...prev, [key]: e.target.value }));
+
+  const handlePhoto = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => setForm((prev) => ({ ...prev, petPhoto: reader.result }));
+    reader.readAsDataURL(file);
+  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -91,9 +100,24 @@ export default function RegistroAdoptante() {
             </div>
           </div>
 
+          <div>
+            <label className="block text-sm font-semibold text-ink/70 mb-1.5">Foto de tu mascota (opcional)</label>
+            <div className="flex items-center gap-3">
+              <div className="w-14 h-14 rounded-2xl overflow-hidden bg-[var(--color-sand)] shrink-0">
+                {form.petPhoto
+                  ? <img src={form.petPhoto} alt="" className="w-full h-full object-cover" />
+                  : <div className="w-full h-full flex items-center justify-center text-xl">🐾</div>}
+              </div>
+              <label className="btn-playful inline-block cursor-pointer text-xs font-bold text-[var(--color-forest)] border border-[var(--color-forest)] px-3 py-2 rounded-full">
+                Subir foto
+                <input type="file" accept="image/*" className="hidden" onChange={handlePhoto} />
+              </label>
+            </div>
+          </div>
+
           <button
             type="submit"
-            className="btn-playful w-full bg-[var(--color-coral)] hover:bg-[var(--color-coral-dark)] text-[var(--color-ink)] font-bold px-6 py-3 rounded-full"
+            className="btn-playful w-full bg-[var(--color-coral)] hover:bg-[var(--color-coral-dark)] text-[var(--color-ink-fixed)] font-bold px-6 py-3 rounded-full"
           >
             Crear mi cuenta
           </button>

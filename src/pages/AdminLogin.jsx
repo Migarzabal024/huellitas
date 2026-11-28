@@ -21,7 +21,7 @@ export default function AdminLogin() {
       <div className="w-full max-w-sm relative">
         <Link to="/" className="text-sm font-semibold text-white/60 hover:text-white">← Volver</Link>
 
-        <div className="w-14 h-14 mt-6 mb-4 bg-[var(--color-coral)] text-[var(--color-ink)] blob-shape flex items-center justify-center text-xl font-extrabold">
+        <div className="w-14 h-14 mt-6 mb-4 bg-[var(--color-coral)] text-[var(--color-ink-fixed)] blob-shape flex items-center justify-center text-xl font-extrabold">
           A
         </div>
         <p className="uppercase tracking-[0.2em] text-xs font-semibold text-[var(--color-coral)] mb-2">
@@ -55,7 +55,7 @@ export default function AdminLogin() {
           </div>
           <button
             type="submit"
-            className="btn-playful w-full bg-[var(--color-coral)] hover:bg-[var(--color-coral-dark)] text-[var(--color-ink)] font-bold px-6 py-3 rounded-full"
+            className="btn-playful w-full bg-[var(--color-coral)] hover:bg-[var(--color-coral-dark)] text-[var(--color-ink-fixed)] font-bold px-6 py-3 rounded-full"
           >
             Ingresar como admin
           </button>

@@ -60,7 +60,7 @@ export default function ComoFunciona() {
         <div className="mt-8 space-y-4">
           {steps.map((step, i) => (
             <div key={step.title} className="flex gap-4 bg-white rounded-3xl card-shadow px-5 py-4 border border-[var(--color-line)]">
-              <span className="w-9 h-9 shrink-0 rounded-full bg-[var(--color-coral)] text-[var(--color-ink)] font-extrabold flex items-center justify-center">
+              <span className="w-9 h-9 shrink-0 rounded-full bg-[var(--color-coral)] text-[var(--color-ink-fixed)] font-extrabold flex items-center justify-center">
                 {i + 1}
               </span>
               <div>
@@ -76,7 +76,7 @@ export default function ComoFunciona() {
           <div className="mt-4 flex flex-col sm:flex-row gap-3 justify-center">
             <Link
               to="/bienvenida"
-              className="btn-playful inline-flex items-center justify-center gap-2 bg-[var(--color-coral)] text-[var(--color-ink)] font-bold px-5 py-3 rounded-full"
+              className="btn-playful inline-flex items-center justify-center gap-2 bg-[var(--color-coral)] text-[var(--color-ink-fixed)] font-bold px-5 py-3 rounded-full"
             >
               Soy adoptante
             </Link>

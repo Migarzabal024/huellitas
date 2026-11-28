@@ -9,9 +9,17 @@ const tabs = [
 ];
 
 export default function FichaClinica() {
-  const { pet, pets, selectedPetId, setSelectedPetId } = useApp();
+  const { pet, pets, selectedPetId, setSelectedPetId, setPetPhoto } = useApp();
   const [tab, setTab] = useState('vacunas');
   const [query, setQuery] = useState('');
+
+  const handlePhoto = (e) => {
+    const file = e.target.files?.[0];
+    if (!file || !pet) return;
+    const reader = new FileReader();
+    reader.onload = () => setPetPhoto(pet.id, reader.result);
+    reader.readAsDataURL(file);
+  };
 
   const vaccines = pet?.vaccines || [];
   const filtered = vaccines.filter((v) => v.name.toLowerCase().includes(query.toLowerCase()));
@@ -32,6 +40,22 @@ export default function FichaClinica() {
         </p>
         <h1 className="text-2xl font-extrabold mt-1">Ficha clínica de {pet.name}</h1>
         <p className="text-ink/55 mt-1">Sus vacunas, visitas y alimentación, en un mismo lugar.</p>
+      </div>
+
+      <div className="flex items-center gap-4 bg-white rounded-2xl card-shadow px-4 py-4">
+        <div className="w-16 h-16 rounded-2xl overflow-hidden bg-[var(--color-sand)] shrink-0">
+          {pet.photo
+            ? <img src={pet.photo} alt={pet.name} className="w-full h-full object-cover" />
+            : <div className="w-full h-full flex items-center justify-center text-2xl">{pet.species === 'Gato' ? '🐱' : '🐕'}</div>}
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="font-semibold text-sm">Foto de {pet.name}</p>
+          <p className="text-xs text-ink/50 mb-2">Subí una foto real para reconocerla fácil en toda la app.</p>
+          <label className="btn-playful inline-block cursor-pointer text-xs font-bold text-white bg-[var(--color-forest)] px-3 py-1.5 rounded-full">
+            Cambiar foto
+            <input type="file" accept="image/*" className="hidden" onChange={handlePhoto} />
+          </label>
+        </div>
       </div>
 
       {pets.length > 1 && (

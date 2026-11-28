@@ -18,6 +18,8 @@ import Ayuda from './pages/Ayuda';
 import RefugioHome from './pages/RefugioHome';
 import RefugioFamilias from './pages/RefugioFamilias';
 import RefugioPerfil from './pages/RefugioPerfil';
+import RefugioMascotas from './pages/RefugioMascotas';
+import Adoptar from './pages/Adoptar';
 import AdminLogin from './pages/AdminLogin';
 import AdminHome from './pages/AdminHome';
 import AdminAdoptantes from './pages/AdminAdoptantes';
@@ -91,6 +93,7 @@ function AppRoutes() {
         <Route path="/inicio" element={<Home />} />
         <Route path="/calendario" element={<Calendario />} />
         <Route path="/ficha-clinica" element={<FichaClinica />} />
+        <Route path="/adoptar" element={<Adoptar />} />
         <Route path="/mentora" element={<Mentora />} />
         <Route path="/ayuda" element={<Ayuda />} />
       </Route>
@@ -103,6 +106,7 @@ function AppRoutes() {
       >
         <Route path="/refugio/inicio" element={<RefugioHome />} />
         <Route path="/refugio/familias" element={<RefugioFamilias />} />
+        <Route path="/refugio/mascotas" element={<RefugioMascotas />} />
         <Route path="/refugio/perfil" element={<RefugioPerfil />} />
       </Route>
       <Route

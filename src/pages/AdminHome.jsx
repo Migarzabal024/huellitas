@@ -30,7 +30,7 @@ export default function AdminHome() {
         <Stat value={households.length} label="Hogares adoptantes" bg="bg-[var(--color-forest)]" text="text-white" />
         <Stat value={shelters.length} label="Refugios totales" bg="bg-[var(--color-ink)]" text="text-white" />
         <Stat value={allPets.length} label="Mascotas en la plataforma" bg="bg-[var(--color-sand)]" text="text-[var(--color-ink)]" />
-        <Stat value={alerts} label="Alertas activas" bg="bg-[var(--color-coral)]" text="text-[var(--color-ink)]" />
+        <Stat value={alerts} label="Alertas activas" bg="bg-[var(--color-coral)]" text="text-[var(--color-ink-fixed)]" />
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -134,10 +134,10 @@ export function AdminBadge({ status }) {
   const styles = {
     Activo: 'bg-[var(--color-sage)] text-[var(--color-forest-dark)]',
     'Al día': 'bg-[var(--color-sage)] text-[var(--color-forest-dark)]',
-    'En adaptación': 'bg-[var(--color-mustard-soft)] text-[var(--color-ink)]',
-    'Requiere seguimiento': 'bg-[var(--color-coral)] text-[var(--color-ink)]',
-    Suspendido: 'bg-[var(--color-coral)] text-[var(--color-ink)]',
-    'Pendiente de revisión': 'bg-[var(--color-mustard-soft)] text-[var(--color-ink)]',
+    'En adaptación': 'bg-[var(--color-mustard-soft)] text-[var(--color-ink-fixed)]',
+    'Requiere seguimiento': 'bg-[var(--color-coral)] text-[var(--color-ink-fixed)]',
+    Suspendido: 'bg-[var(--color-coral)] text-[var(--color-ink-fixed)]',
+    'Pendiente de revisión': 'bg-[var(--color-mustard-soft)] text-[var(--color-ink-fixed)]',
   };
   return (
     <span className={`shrink-0 text-[11px] font-semibold px-2.5 py-1 rounded-full whitespace-nowrap ${styles[status] || 'bg-ink/10'}`}>

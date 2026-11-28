@@ -1,5 +1,6 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useApp } from '../data/store';
+import { ThemeToggle } from './AppShell';
 
 const navItems = [
   { to: '/admin/inicio', label: 'Inicio', icon: HomeIcon },
@@ -9,7 +10,7 @@ const navItems = [
 ];
 
 export default function AdminShell() {
-  const { logout: doLogout } = useApp();
+  const { logout: doLogout, theme, toggleTheme } = useApp();
   const navigate = useNavigate();
 
   const logout = () => {
@@ -26,14 +27,20 @@ export default function AdminShell() {
             <SideLink key={item.to} {...item} />
           ))}
         </nav>
-        <button onClick={logout} className="mt-auto pt-6 text-xs text-ink/40 text-left hover:text-[var(--color-forest)]">
-          Cerrar sesión
-        </button>
+        <div className="mt-auto pt-6 flex items-center justify-between">
+          <button onClick={logout} className="text-xs text-ink/40 text-left hover:text-[var(--color-forest)]">
+            Cerrar sesión
+          </button>
+          <ThemeToggle theme={theme} onToggle={toggleTheme} />
+        </div>
       </aside>
 
       <header className="md:hidden sticky top-0 z-20 flex items-center justify-between px-5 py-4 bg-white/90 backdrop-blur border-b border-[var(--color-line)]">
         <Brand compact />
-        <button onClick={logout} className="text-xs font-semibold text-ink/40">Salir</button>
+        <div className="flex items-center gap-3">
+          <ThemeToggle theme={theme} onToggle={toggleTheme} compact />
+          <button onClick={logout} className="text-xs font-semibold text-ink/40">Salir</button>
+        </div>
       </header>
 
       <main className="flex-1 min-h-screen pb-24 md:pb-0">

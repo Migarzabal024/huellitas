@@ -1,4 +1,17 @@
-import { createContext, useContext, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
+
+// Avatar ilustrado determinístico (SVG inline en base64) para mascotas que
+// todavía no tienen una foto real subida por el refugio o el adoptante.
+// No depende de red: siempre se puede mostrar una "imagen" de la mascota.
+function pawAvatar(seed, emoji) {
+  const palettes = ['#f3b728', '#7fd0e6', '#bfe6f0', '#fbe6a8', '#1f5f73'];
+  const color = palettes[Math.abs([...seed].reduce((a, c) => a + c.charCodeAt(0), 0)) % palettes.length];
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'>
+    <rect width='200' height='200' rx='40' fill='${color}'/>
+    <text x='50%' y='54%' font-size='96' text-anchor='middle' dominant-baseline='middle'>${emoji}</text>
+  </svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
 
 const AppContext = createContext(null);
 
@@ -51,6 +64,7 @@ const initialHouseholds = [
 const initialPets = [
   {
     id: 'p1', householdId: 'ho1', name: 'Lola', species: 'Perro', breed: 'Beagle', sex: 'Hembra', age: '2 años', weight: '12,4 kg',
+    photo: pawAvatar('Lola', '🐶'),
     vaccines: [
       { id: 'v1', date: '4 de septiembre de 2026', name: 'Vacuna séxtuple' },
       { id: 'v2', date: '20 de agosto de 2026', name: 'Vacuna antirrábica' },
@@ -63,14 +77,25 @@ const initialPets = [
   },
   {
     id: 'p2', householdId: 'ho1', name: 'Rocky', species: 'Perro', breed: 'Beagle mix', sex: 'Macho', age: '1 año', weight: '9 kg',
+    photo: pawAvatar('Rocky', '🐕'),
     vaccines: [{ id: 'v3', date: '10 de octubre de 2026', name: 'Vacuna quíntuple' }],
     tasks: [{ id: 't4', date: '20 SEP', title: 'Primera consulta veterinaria', subtitle: 'Chequeo general', done: false }],
   },
-  { id: 'p3', householdId: 'ho2', name: 'Max', species: 'Perro', breed: 'Mestizo', sex: 'Macho', age: '4 años', weight: '18 kg', vaccines: [], tasks: [] },
-  { id: 'p4', householdId: 'ho3', name: 'Nina', species: 'Gato', breed: 'Siamés', sex: 'Hembra', age: '1 año', weight: '3,8 kg', vaccines: [], tasks: [] },
-  { id: 'p5', householdId: 'ho4', name: 'Toby', species: 'Perro', breed: 'Caniche', sex: 'Macho', age: '3 años', weight: '7 kg', vaccines: [], tasks: [] },
-  { id: 'p6', householdId: 'ho4', name: 'Mila', species: 'Gato', breed: 'Mestiza', sex: 'Hembra', age: '2 años', weight: '4 kg', vaccines: [], tasks: [] },
-  { id: 'p7', householdId: 'ho5', name: 'Simón', species: 'Gato', breed: 'Mestizo', sex: 'Macho', age: '6 meses', weight: '2,2 kg', vaccines: [], tasks: [] },
+  { id: 'p3', householdId: 'ho2', name: 'Max', species: 'Perro', breed: 'Mestizo', sex: 'Macho', age: '4 años', weight: '18 kg', photo: pawAvatar('Max', '🐕'), vaccines: [], tasks: [] },
+  { id: 'p4', householdId: 'ho3', name: 'Nina', species: 'Gato', breed: 'Siamés', sex: 'Hembra', age: '1 año', weight: '3,8 kg', photo: pawAvatar('Nina', '🐱'), vaccines: [], tasks: [] },
+  { id: 'p5', householdId: 'ho4', name: 'Toby', species: 'Perro', breed: 'Caniche', sex: 'Macho', age: '3 años', weight: '7 kg', photo: pawAvatar('Toby', '🐶'), vaccines: [], tasks: [] },
+  { id: 'p6', householdId: 'ho4', name: 'Mila', species: 'Gato', breed: 'Mestiza', sex: 'Hembra', age: '2 años', weight: '4 kg', photo: pawAvatar('Mila', '🐱'), vaccines: [], tasks: [] },
+  { id: 'p7', householdId: 'ho5', name: 'Simón', species: 'Gato', breed: 'Mestizo', sex: 'Macho', age: '6 meses', weight: '2,2 kg', photo: pawAvatar('Simón', '🐱'), vaccines: [], tasks: [] },
+];
+
+// --- Mascotas en adopción (fichas publicadas por el refugio, todavía sin
+//     hogar asignado): foto + información, para que los adoptantes puedan
+//     verlas antes de adoptar. ------------------------------------------
+const initialListings = [
+  { id: 'l1', shelterId: 'sh1', name: 'Canela', species: 'Perro', breed: 'Mestiza', age: '8 meses', sex: 'Hembra', description: 'Muy jugetona, ideal para casa con patio. Ya está vacunada y desparasitada.', photo: pawAvatar('Canela', '🐕') },
+  { id: 'l2', shelterId: 'sh1', name: 'Tom', species: 'Gato', breed: 'Mestizo', age: '2 años', sex: 'Macho', description: 'Tranquilo y cariñoso, se lleva bien con otros gatos.', photo: pawAvatar('Tom', '🐈') },
+  { id: 'l3', shelterId: 'sh2', name: 'Perla', species: 'Perro', breed: 'Labrador mix', age: '1 año', sex: 'Hembra', description: 'Muy sociable, le encanta jugar con chicos.', photo: pawAvatar('Perla', '🐶') },
+  { id: 'l4', shelterId: 'sh4', name: 'Oliver', species: 'Gato', breed: 'Siamés', age: '5 meses', sex: 'Macho', description: 'Curioso y energético, busca una familia activa.', photo: pawAvatar('Oliver', '🐱') },
 ];
 
 const defaultSettings = {
@@ -83,12 +108,34 @@ const defaultSettings = {
 let nextShelterId = initialShelters.length + 1;
 let nextHouseholdId = initialHouseholds.length + 1;
 let nextPetId = initialPets.length + 1;
+let nextListingId = initialListings.length + 1;
 
 export function AppProvider({ children }) {
   // `role` es la única fuente de verdad de qué interfaz puede usar la
   // sesión actual: null (todavía no elegido), 'adoptante', 'refugio' o
   // 'admin'. Elegir un rol bloquea por completo el acceso a los otros dos.
   const [role, setRole] = useState(null);
+
+  // Tema claro/oscuro, con la misma paleta de colores. Se guarda para que
+  // la preferencia sobreviva a un refresh de la página.
+  const [theme, setTheme] = useState(() => {
+    try {
+      return localStorage.getItem('huellitas-theme') || 'light';
+    } catch {
+      return 'light';
+    }
+  });
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    try {
+      localStorage.setItem('huellitas-theme', theme);
+    } catch {
+      // modo privado / sin acceso a storage: no pasa nada, solo no persiste
+    }
+  }, [theme]);
+
+  const toggleTheme = () => setTheme((t) => (t === 'dark' ? 'light' : 'dark'));
 
   const [onboardingDone, setOnboardingDone] = useState(false);
   const [experience, setExperience] = useState(null);
@@ -98,6 +145,7 @@ export function AppProvider({ children }) {
   const [shelters, setShelters] = useState(initialShelters);
   const [households, setHouseholds] = useState(initialHouseholds);
   const [pets, setPets] = useState(initialPets);
+  const [listings, setListings] = useState(initialListings);
   const [settings, setSettings] = useState(defaultSettings);
 
   // Qué hogar/refugio corresponde a la sesión actualmente logueada, y qué
@@ -114,6 +162,14 @@ export function AppProvider({ children }) {
   const shelter = shelters.find((s) => s.id === currentShelterId) || null;
   const shelterHouseholds = households.filter((h) => h.shelterId === currentShelterId);
   const shelterPets = pets.filter((p) => shelterHouseholds.some((h) => h.id === p.householdId));
+  const shelterListings = listings.filter((l) => l.shelterId === currentShelterId);
+
+  // Mascota con nombre de refugio resuelto, para mostrar en el catálogo
+  // de adopción que ve el adoptante (fotos + info de todos los refugios).
+  const listingsWithShelter = listings.map((l) => ({
+    ...l,
+    shelterName: shelters.find((s) => s.id === l.shelterId)?.name || 'Refugio',
+  }));
 
   const toggleTask = (taskId) => {
     if (!selectedPet) return;
@@ -147,10 +203,43 @@ export function AppProvider({ children }) {
       weight: '—',
       vaccines: [],
       tasks: [],
+      photo: pawAvatar(data.name || 'mascota', data.species === 'Gato' ? '🐱' : '🐶'),
       ...data,
     };
     setPets((prev) => [...prev, newPet]);
     setSelectedPetId(newPet.id);
+  };
+
+  // El adoptante puede actualizar la foto de su propia mascota (por ej.
+  // subir una foto real luego de registrarla).
+  const setPetPhoto = (petId, photo) => {
+    setPets((prev) => prev.map((p) => (p.id === petId ? { ...p, photo } : p)));
+  };
+
+  // El refugio publica/edita/retira fichas de mascotas en adopción, cada
+  // una con su foto e información, visibles para todos los adoptantes.
+  const addListing = (data) => {
+    if (!currentShelterId) return;
+    const newListing = {
+      id: `l${nextListingId++}`,
+      shelterId: currentShelterId,
+      species: 'Perro',
+      breed: '—',
+      age: '—',
+      sex: 'Sin dato',
+      description: '',
+      photo: pawAvatar(data.name || 'mascota', data.species === 'Gato' ? '🐱' : '🐶'),
+      ...data,
+    };
+    setListings((prev) => [newListing, ...prev]);
+  };
+
+  const updateListing = (id, data) => {
+    setListings((prev) => prev.map((l) => (l.id === id ? { ...l, ...data } : l)));
+  };
+
+  const removeListing = (id) => {
+    setListings((prev) => prev.filter((l) => l.id !== id));
   };
 
   // Elegir un perfil deja a los otros dos completamente inaccesibles: cada
@@ -203,6 +292,7 @@ export function AppProvider({ children }) {
       weight: '—',
       vaccines: [],
       tasks: [],
+      photo: data.petPhoto || pawAvatar(data.petName || 'mascota', data.petSpecies === 'Gato' ? '🐱' : '🐶'),
     };
     setHouseholds((prev) => [newHousehold, ...prev]);
     setPets((prev) => [...prev, newPet]);
@@ -299,6 +389,8 @@ export function AppProvider({ children }) {
     isAdoptante: role === 'adoptante',
     isRefugio: role === 'refugio',
     isAdmin: role === 'admin',
+    theme,
+    toggleTheme,
     onboardingDone,
     setOnboardingDone,
     chooseAdoptante,
@@ -316,15 +408,21 @@ export function AppProvider({ children }) {
     setSelectedPetId,
     addPet,
     toggleTask,
+    setPetPhoto,
     owner: { name: household?.members?.[0]?.split(' ')[0] || 'Cami' },
     registerOwner,
     loginOwner,
+    listings: listingsWithShelter,
     mentor: { name: 'Marina Acosta', status: 'En línea · suele responder rápido' },
 
     // --- sesión de refugio ---
     shelter,
     shelterHouseholds,
     shelterPets,
+    shelterListings,
+    addListing,
+    updateListing,
+    removeListing,
     registerShelter,
     loginShelter,
 

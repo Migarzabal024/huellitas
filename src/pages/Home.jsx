@@ -24,8 +24,10 @@ export default function Home() {
             {pets.length > 1 ? `Tus ${pets.length} mascotas tienen todo bajo control.` : `${pet.name} tiene todo bajo control.`}
           </p>
         </div>
-        <div className="w-12 h-12 bg-[var(--color-sand)] blob-shape flex items-center justify-center text-xl">
-          {pet.species === 'Gato' ? '🐱' : '🐕'}
+        <div className="w-12 h-12 bg-[var(--color-sand)] blob-shape overflow-hidden shrink-0">
+          {pet.photo
+            ? <img src={pet.photo} alt={pet.name} className="w-full h-full object-cover" />
+            : <div className="w-full h-full flex items-center justify-center text-xl">{pet.species === 'Gato' ? '🐱' : '🐕'}</div>}
         </div>
       </div>
 
@@ -56,7 +58,11 @@ export default function Home() {
             <h2 className="text-2xl font-bold">{pet.name}</h2>
             <p className="text-white/70 text-sm mt-0.5">{pet.breed} · {pet.age} · {pet.weight}</p>
           </div>
-          <div className="w-14 h-14 rounded-2xl bg-white/15 flex items-center justify-center text-2xl">🐾</div>
+          <div className="w-14 h-14 rounded-2xl bg-white/15 overflow-hidden shrink-0">
+            {pet.photo
+              ? <img src={pet.photo} alt={pet.name} className="w-full h-full object-cover" />
+              : <div className="w-full h-full flex items-center justify-center text-2xl">🐾</div>}
+          </div>
         </div>
       </div>
 

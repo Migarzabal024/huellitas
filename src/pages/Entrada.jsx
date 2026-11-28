@@ -1,9 +1,15 @@
 import { Link, useNavigate } from 'react-router-dom';
+import { useApp } from '../data/store';
+import { ThemeToggle } from '../components/AppShell';
 
 export default function Entrada() {
   const navigate = useNavigate();
+  const { theme, toggleTheme } = useApp();
   return (
     <div className="min-h-screen bg-[var(--color-cream)] flex flex-col relative overflow-hidden">
+      <div className="absolute top-4 right-4 z-10">
+        <ThemeToggle theme={theme} onToggle={toggleTheme} compact />
+      </div>
       <div className="absolute -top-24 -left-20 w-72 h-72 bg-[var(--color-sky)]/25 blob-shape" aria-hidden />
       <div className="absolute -bottom-28 -right-24 w-80 h-80 bg-[var(--color-coral)]/15 blob-shape-alt" aria-hidden />
 

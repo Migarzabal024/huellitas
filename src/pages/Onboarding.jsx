@@ -27,7 +27,7 @@ export default function Onboarding() {
         </div>
         <button
           onClick={() => navigate('/registro/adoptante')}
-          className="btn-playful inline-flex items-center gap-2 bg-[var(--color-coral)] hover:bg-[var(--color-coral-dark)] text-[var(--color-ink)] font-bold px-6 py-3 rounded-full shadow-lg"
+          className="btn-playful inline-flex items-center gap-2 bg-[var(--color-coral)] hover:bg-[var(--color-coral-dark)] text-[var(--color-ink-fixed)] font-bold px-6 py-3 rounded-full shadow-lg"
         >
           Empezar
           <span aria-hidden>→</span>
