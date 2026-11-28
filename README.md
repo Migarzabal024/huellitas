@@ -10,6 +10,8 @@ La app tiene **tres tipos de usuario**:
 - **Refugios / centros de adopción**: organizaciones que quieren hacer seguimiento post-adopción de las familias a las que les entregaron una mascota.
 - **Admin / super admin**: equipo de Huellitas, con un panel propio para gestionar y editar todas las cuentas de la plataforma.
 
+> ¿Querés dejar la app corriendo en un link real (GitHub + Supabase + Vercel), sin instalar nada en tu computadora? Seguí la guía paso a paso en [`DEPLOY.md`](DEPLOY.md).
+
 ## Usuarios de prueba
 
 Para probar la app sin crear cuentas nuevas, podés usar estos accesos de ejemplo:
