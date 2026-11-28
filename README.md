@@ -4,10 +4,11 @@ App web real de acompañamiento post-adopción para primeros adoptantes de masco
 
 Este proyecto es la versión funcional (React + Tailwind) de la idea prototipada originalmente en Figma, con un estilo visual propio (celeste, mostaza, crema y azul petróleo, con formas orgánicas) distinto al mockup original.
 
-La app tiene **dos tipos de usuario**:
+La app tiene **tres tipos de usuario**:
 
 - **Adoptantes**: personas que adoptaron una mascota y quieren organizar sus cuidados.
 - **Refugios / centros de adopción**: organizaciones que quieren hacer seguimiento post-adopción de las familias a las que les entregaron una mascota.
+- **Admin / super admin**: equipo de Huellitas, con un panel propio para gestionar y editar todas las cuentas de la plataforma.
 
 ## Cómo funciona (instructivo in-app)
 
@@ -32,16 +33,28 @@ Desde la pantalla de entrada (`/`) o desde Ayuda hay un **instructivo paso a pas
 - **Familias** — listado buscable y filtrable de familias adoptantes con estado de adaptación
 - **Perfil** — datos de contacto de la organización
 
+## Pantallas — Admin / super admin
+
+Acceso desde un link discreto "Acceso administrador" al pie de la pantalla de Entrada (`/admin/ingresar`), separado del flujo de adoptantes y refugios.
+
+- **Inicio (dashboard)** — indicadores generales de la plataforma: adoptantes totales, refugios totales, familias en seguimiento, alertas activas, activos/suspendidos/pendientes, y últimas altas de cada tipo de cuenta.
+- **Adoptantes** — listado completo buscable y filtrable por estado, con acceso a editar cada cuenta.
+- **Editar adoptante** — formulario para corregir datos (nombre, email, mascota, ciudad), suspender/reactivar la cuenta o eliminarla.
+- **Refugios** — listado completo buscable y filtrable por estado (activo, pendiente de revisión, suspendido).
+- **Editar refugio** — formulario para corregir datos, **aprobar** un refugio pendiente de revisión, suspender/reactivar o eliminar.
+- **Configuración** — parámetros globales de la plataforma: verificación obligatoria de refugios nuevos, alertas automáticas de adaptación, permitir nuevos registros y modo mantenimiento.
+
 ## Separación estricta entre perfiles
 
-Cada sesión tiene **un único rol activo**: adoptante o refugio. Una vez que elegís uno (al registrarte o ingresar), la app bloquea por completo el acceso a las pantallas del otro perfil:
+Cada sesión tiene **un único rol activo**: adoptante, refugio o admin. Una vez que elegís uno (al registrarte o ingresar), la app bloquea por completo el acceso a las pantallas de los otros dos perfiles:
 
-- Un **adoptante** no puede entrar al panel del refugio (ni a su registro, login o pantalla de elección de perfil): cualquier intento lo devuelve directo a su propio `Inicio`.
-- Un **refugio** no puede entrar a las pantallas de adoptante (onboarding, registro, cuestionario, etc.): cualquier intento lo devuelve directo a su propio panel.
-- Cada interfaz tiene su propia navegación (sidebar/tabs) y **ningún menú enlaza al otro perfil**.
+- Un **adoptante** no puede entrar al panel del refugio ni al de admin (ni a sus registros, logins o la pantalla de elección de perfil): cualquier intento lo devuelve directo a su propio `Inicio`.
+- Un **refugio** no puede entrar a las pantallas de adoptante ni a las de admin: cualquier intento lo devuelve directo a su propio panel.
+- Un **admin** no puede entrar a las interfaces de adoptante ni de refugio: cualquier intento lo devuelve directo a su propio dashboard.
+- Cada interfaz tiene su propia navegación (sidebar/tabs) y **ningún menú enlaza a los otros perfiles**.
 - "Cerrar sesión" es la única forma de volver a la pantalla de elección de perfil y entrar con otro rol.
 
-Esto se valida automáticamente con tests de navegación (Playwright) que intentan forzar la URL del otro perfil estando logueado, y confirman que la app redirige en los dos sentidos. Ver capturas de esta protección más abajo.
+Esto se valida automáticamente con tests de navegación (Playwright) que intentan forzar la URL de los otros perfiles estando logueado, y confirman que la app redirige correctamente en los tres sentidos. Ver capturas de esta protección más abajo.
 
 ## Capturas de pantalla
 
@@ -81,11 +94,25 @@ Esto se valida automáticamente con tests de navegación (Playwright) que intent
 
 ### Separación de interfaces en acción
 
-Estas capturas muestran una sesión activa intentando forzar la URL de la otra interfaz: en ambos casos la app bloquea el acceso y devuelve al usuario a su propia pantalla de inicio.
+Estas capturas muestran una sesión activa intentando forzar la URL de otra interfaz: en todos los casos la app bloquea el acceso y devuelve al usuario a su propia pantalla de inicio.
 
 | Adoptante intentando entrar al refugio → queda en su Inicio | Refugio intentando entrar a la app de adoptante → queda en su panel |
 |---|---|
 | ![Bloqueo: adoptante no accede a refugio](docs/screenshots/19_bloqueo_adoptante_no_ve_refugio.png) | ![Bloqueo: refugio no accede a adoptante](docs/screenshots/20_bloqueo_refugio_no_ve_adoptante.png) |
+
+### Panel de administración
+
+| Login de admin | Dashboard con indicadores | Listado de adoptantes |
+|---|---|---|
+| ![Admin login](docs/screenshots/21_admin_login.png) | ![Admin inicio](docs/screenshots/22_admin_inicio.png) | ![Admin adoptantes](docs/screenshots/23_admin_adoptantes.png) |
+
+| Editar adoptante | Listado de refugios | Editar / aprobar refugio |
+|---|---|---|
+| ![Editar adoptante](docs/screenshots/24_admin_editar_adoptante.png) | ![Admin refugios](docs/screenshots/25_admin_refugios.png) | ![Editar refugio](docs/screenshots/26_admin_editar_refugio.png) |
+
+| Parámetros de la plataforma | Admin no puede entrar al refugio | Dashboard (desktop) |
+|---|---|---|
+| ![Admin configuración](docs/screenshots/27_admin_configuracion.png) | ![Bloqueo admin](docs/screenshots/28_admin_bloqueo_cruzado.png) | ![Admin desktop](docs/screenshots/29_admin_desktop.png) |
 
 ## Stack
 
@@ -115,3 +142,5 @@ npm run preview
 - Perfil de usuario y múltiples mascotas por familia
 - Asignación real de mentoras desde el panel del refugio
 - Mensajería directa entre refugio y familia adoptante
+- Roles y permisos diferenciados dentro del propio panel de admin (ej. moderador vs. super admin)
+- Historial de auditoría de las acciones del admin (quién suspendió o editó qué cuenta y cuándo)

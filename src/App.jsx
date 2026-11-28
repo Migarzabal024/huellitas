@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AppProvider, useApp } from './data/store';
 import AppShell from './components/AppShell';
 import RefugioShell from './components/RefugioShell';
+import AdminShell from './components/AdminShell';
 import Entrada from './pages/Entrada';
 import ComoFunciona from './pages/ComoFunciona';
 import Login from './pages/Login';
@@ -17,36 +18,57 @@ import Ayuda from './pages/Ayuda';
 import RefugioHome from './pages/RefugioHome';
 import RefugioFamilias from './pages/RefugioFamilias';
 import RefugioPerfil from './pages/RefugioPerfil';
+import AdminLogin from './pages/AdminLogin';
+import AdminHome from './pages/AdminHome';
+import AdminAdoptantes from './pages/AdminAdoptantes';
+import AdminEditarAdoptante from './pages/AdminEditarAdoptante';
+import AdminRefugios from './pages/AdminRefugios';
+import AdminEditarRefugio from './pages/AdminEditarRefugio';
+import AdminConfiguracion from './pages/AdminConfiguracion';
 
-// Cada sesión tiene un único rol activo (adoptante o refugio). Estos guards
-// hacen cumplir esa separación en los dos sentidos: no solo impiden entrar
-// sin haber elegido un perfil, sino que si ya hay un perfil activo, cierran
-// el paso a las pantallas del otro perfil en lugar de dejarlas conviviR.
+// Cada sesión tiene un único rol activo: adoptante, refugio o admin. Estos
+// guards hacen cumplir esa separación en los tres sentidos: no solo impiden
+// entrar sin haber elegido un perfil, sino que si ya hay uno activo, cierran
+// el paso a las pantallas de los otros dos en lugar de dejarlas convivir.
+
+function roleHome(role, onboardingDone) {
+  if (role === 'adoptante') return onboardingDone ? '/inicio' : '/';
+  if (role === 'refugio') return '/refugio/inicio';
+  if (role === 'admin') return '/admin/inicio';
+  return '/';
+}
 
 function RequireOnboarding({ children }) {
   const { role, onboardingDone } = useApp();
-  if (role === 'refugio') return <Navigate to="/refugio/inicio" replace />;
+  if (role === 'refugio' || role === 'admin') return <Navigate to={roleHome(role)} replace />;
   if (role !== 'adoptante' || !onboardingDone) return <Navigate to="/" replace />;
   return children;
 }
 
 function RequireRefugio({ children }) {
   const { role, onboardingDone } = useApp();
-  if (role === 'adoptante') return <Navigate to={onboardingDone ? '/inicio' : '/'} replace />;
+  if (role === 'adoptante' || role === 'admin') return <Navigate to={roleHome(role, onboardingDone)} replace />;
   if (role !== 'refugio') return <Navigate to="/" replace />;
+  return children;
+}
+
+function RequireAdmin({ children }) {
+  const { role, onboardingDone } = useApp();
+  if (role === 'adoptante' || role === 'refugio') return <Navigate to={roleHome(role, onboardingDone)} replace />;
+  if (role !== 'admin') return <Navigate to="/" replace />;
   return children;
 }
 
 // Pantallas previas al login (elegir perfil, ingresar, registrarse). Si la
 // sesión ya tiene un rol activo, no dejamos volver a elegir ni registrar
-// el otro perfil: se redirige directo a la interfaz que ya le corresponde.
+// otro perfil: se redirige directo a la interfaz que ya le corresponde.
 function RedirectIfLoggedIn({ children }) {
   const { role, onboardingDone } = useApp();
   if (role === 'adoptante' && onboardingDone) return <Navigate to="/inicio" replace />;
   if (role === 'refugio') return <Navigate to="/refugio/inicio" replace />;
+  if (role === 'admin') return <Navigate to="/admin/inicio" replace />;
   return children;
 }
-
 
 function AppRoutes() {
   return (
@@ -58,6 +80,7 @@ function AppRoutes() {
       <Route path="/registro/adoptante" element={<RedirectIfLoggedIn><RegistroAdoptante /></RedirectIfLoggedIn>} />
       <Route path="/registro/refugio" element={<RedirectIfLoggedIn><RegistroRefugio /></RedirectIfLoggedIn>} />
       <Route path="/cuestionario" element={<RedirectIfLoggedIn><Cuestionario /></RedirectIfLoggedIn>} />
+      <Route path="/admin/ingresar" element={<RedirectIfLoggedIn><AdminLogin /></RedirectIfLoggedIn>} />
       <Route
         element={
           <RequireOnboarding>
@@ -81,6 +104,20 @@ function AppRoutes() {
         <Route path="/refugio/inicio" element={<RefugioHome />} />
         <Route path="/refugio/familias" element={<RefugioFamilias />} />
         <Route path="/refugio/perfil" element={<RefugioPerfil />} />
+      </Route>
+      <Route
+        element={
+          <RequireAdmin>
+            <AdminShell />
+          </RequireAdmin>
+        }
+      >
+        <Route path="/admin/inicio" element={<AdminHome />} />
+        <Route path="/admin/adoptantes" element={<AdminAdoptantes />} />
+        <Route path="/admin/adoptantes/:id" element={<AdminEditarAdoptante />} />
+        <Route path="/admin/refugios" element={<AdminRefugios />} />
+        <Route path="/admin/refugios/:id" element={<AdminEditarRefugio />} />
+        <Route path="/admin/configuracion" element={<AdminConfiguracion />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

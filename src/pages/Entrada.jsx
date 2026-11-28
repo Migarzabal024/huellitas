@@ -55,6 +55,10 @@ export default function Entrada() {
             ¿Cómo funciona Huellitas? →
           </Link>
         </div>
+
+        <Link to="/admin/ingresar" className="mt-10 text-xs text-ink/30 hover:text-ink/50">
+          Acceso administrador
+        </Link>
       </div>
     </div>
   );
