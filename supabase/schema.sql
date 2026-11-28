@@ -1,0 +1,197 @@
+-- Huellitas — esquema de base de datos real (Supabase / Postgres)
+--
+-- Cómo usarlo:
+--   1. Crear un proyecto gratuito en https://supabase.com
+--   2. Ir a "SQL Editor" → pegar este archivo completo → Run
+--   3. Ir a "Project settings" → "API" y copiar:
+--        - Project URL            -> VITE_SUPABASE_URL
+--        - anon public API key    -> VITE_SUPABASE_ANON_KEY
+--      Pegarlas en un archivo .env (ver .env.example)
+--
+-- Modela la misma relación que ya usaba la app en memoria:
+--   shelters (refugios)   1 ──< households (hogares adoptantes)
+--   households (hogar)    1 ──< pets (mascotas)
+--   shelters              1 ──< listings (mascotas en adopción, sin hogar)
+--   households             ──< messages (chat con la mentora)
+
+create extension if not exists "pgcrypto";
+
+-- --- Refugios ----------------------------------------------------------
+create table if not exists shelters (
+  id uuid primary key default gen_random_uuid(),
+  auth_user_id uuid unique references auth.users(id) on delete set null,
+  name text not null,
+  email text not null,
+  city text,
+  status text not null default 'Pendiente de revisión'
+    check (status in ('Activo', 'Pendiente de revisión', 'Suspendido')),
+  joined date not null default current_date
+);
+
+-- --- Hogares adoptantes (1 o 2 personas: individual o pareja) -----------
+create table if not exists households (
+  id uuid primary key default gen_random_uuid(),
+  auth_user_id uuid unique references auth.users(id) on delete set null,
+  members text[] not null,
+  email text not null,
+  city text,
+  shelter_id uuid references shelters(id) on delete cascade,
+  status text not null default 'En adaptación'
+    check (status in ('En adaptación', 'Al día', 'Requiere seguimiento', 'Suspendido')),
+  alert boolean not null default false,
+  joined date not null default current_date
+);
+
+-- --- Mascotas (siempre pertenecen a un hogar) --------------------------
+create table if not exists pets (
+  id uuid primary key default gen_random_uuid(),
+  household_id uuid not null references households(id) on delete cascade,
+  name text not null,
+  species text not null default 'Perro',
+  breed text,
+  sex text,
+  age text,
+  weight text,
+  photo_url text,
+  vaccines jsonb not null default '[]',
+  tasks jsonb not null default '[]',
+  created_at timestamptz not null default now()
+);
+
+-- --- Mascotas en adopción (publicadas por el refugio, sin hogar todavía) -
+create table if not exists listings (
+  id uuid primary key default gen_random_uuid(),
+  shelter_id uuid not null references shelters(id) on delete cascade,
+  name text not null,
+  species text not null default 'Perro',
+  breed text,
+  sex text,
+  age text,
+  description text,
+  photo_url text,
+  created_at timestamptz not null default now()
+);
+
+-- --- Equipo de administración (super admin / moderador) -----------------
+create table if not exists admins (
+  id uuid primary key default gen_random_uuid(),
+  auth_user_id uuid unique references auth.users(id) on delete set null,
+  name text not null,
+  email text not null,
+  role text not null default 'Moderador' check (role in ('Super admin', 'Moderador')),
+  status text not null default 'Activo' check (status in ('Activo', 'Suspendido')),
+  joined date not null default current_date
+);
+
+-- --- Historial de auditoría del panel de admin --------------------------
+create table if not exists audit_log (
+  id uuid primary key default gen_random_uuid(),
+  admin_name text not null,
+  admin_role text not null,
+  action text not null,
+  target text,
+  created_at timestamptz not null default now()
+);
+
+-- --- Chat persistente con la mentora (por hogar) ------------------------
+create table if not exists messages (
+  id uuid primary key default gen_random_uuid(),
+  household_id uuid not null references households(id) on delete cascade,
+  sender text not null check (sender in ('me', 'mentora')),
+  text text not null,
+  created_at timestamptz not null default now()
+);
+
+-- --- Parámetros globales de la plataforma (una sola fila) ---------------
+create table if not exists platform_settings (
+  id int primary key default 1,
+  require_shelter_verification boolean not null default true,
+  auto_alerts boolean not null default true,
+  allow_new_signups boolean not null default true,
+  maintenance_mode boolean not null default false,
+  check (id = 1)
+);
+insert into platform_settings (id) values (1) on conflict (id) do nothing;
+
+-- -------------------------------------------------------------------
+-- Row Level Security: cada quien ve/edita lo suyo; el catálogo público
+-- (refugios activos y mascotas en adopción) es legible por cualquiera.
+-- Nota: esto es un punto de partida razonable para la demo; antes de
+-- producción conviene revisar cada política con más detalle (por ej.
+-- limitar qué puede tocar un "moderador" vs. un "super admin" también
+-- a nivel de base, no solo en el front).
+-- -------------------------------------------------------------------
+alter table shelters enable row level security;
+alter table households enable row level security;
+alter table pets enable row level security;
+alter table listings enable row level security;
+alter table admins enable row level security;
+alter table audit_log enable row level security;
+alter table messages enable row level security;
+alter table platform_settings enable row level security;
+
+-- Refugios: lectura pública (para el catálogo de adopción), escritura solo
+-- del propio refugio o de un admin.
+create policy "refugios: lectura pública" on shelters for select using (true);
+create policy "refugios: el propio refugio edita su fila" on shelters for update
+  using (auth.uid() = auth_user_id);
+create policy "refugios: cualquier usuario autenticado puede registrarse" on shelters for insert
+  with check (auth.uid() = auth_user_id);
+
+-- Hogares: cada hogar ve y edita el suyo; el refugio ve los suyos.
+create policy "hogares: el propio hogar ve su fila" on households for select
+  using (auth.uid() = auth_user_id or shelter_id in (select id from shelters where auth_user_id = auth.uid()));
+create policy "hogares: el propio hogar edita su fila" on households for update
+  using (auth.uid() = auth_user_id or shelter_id in (select id from shelters where auth_user_id = auth.uid()));
+create policy "hogares: alta en el registro" on households for insert
+  with check (auth.uid() = auth_user_id);
+
+-- Mascotas: visibles/editables por el hogar dueño o el refugio de ese hogar.
+create policy "mascotas: hogar o refugio" on pets for select
+  using (
+    household_id in (
+      select id from households
+      where auth_user_id = auth.uid()
+         or shelter_id in (select id from shelters where auth_user_id = auth.uid())
+    )
+  );
+create policy "mascotas: alta/edición por el hogar o su refugio" on pets for all
+  using (
+    household_id in (
+      select id from households
+      where auth_user_id = auth.uid()
+         or shelter_id in (select id from shelters where auth_user_id = auth.uid())
+    )
+  );
+
+-- Mascotas en adopción: catálogo público, solo el refugio dueño edita.
+create policy "fichas de adopción: lectura pública" on listings for select using (true);
+create policy "fichas de adopción: solo el refugio dueño administra" on listings for all
+  using (shelter_id in (select id from shelters where auth_user_id = auth.uid()));
+
+-- Chat: solo el hogar dueño de la conversación.
+create policy "chat: solo el hogar dueño" on messages for all
+  using (household_id in (select id from households where auth_user_id = auth.uid()));
+
+-- Admins y auditoría: solo usuarios autenticados como admin.
+create policy "admins: lectura para admins" on admins for select
+  using (auth.uid() in (select auth_user_id from admins));
+create policy "auditoría: lectura/escritura para admins" on audit_log for all
+  using (auth.uid() in (select auth_user_id from admins));
+create policy "configuración: lectura para todos, edición solo admins" on platform_settings for select using (true);
+create policy "configuración: edición solo admins" on platform_settings for update
+  using (auth.uid() in (select auth_user_id from admins));
+
+-- -------------------------------------------------------------------
+-- Storage: bucket público para las fotos de mascotas (sacadas con el
+-- celular o subidas desde la galería). Lectura pública, escritura para
+-- cualquier usuario autenticado.
+-- -------------------------------------------------------------------
+insert into storage.buckets (id, name, public)
+values ('mascota-fotos', 'mascota-fotos', true)
+on conflict (id) do nothing;
+
+create policy "fotos de mascotas: lectura pública"
+  on storage.objects for select using (bucket_id = 'mascota-fotos');
+create policy "fotos de mascotas: subida por usuarios autenticados"
+  on storage.objects for insert to authenticated with check (bucket_id = 'mascota-fotos');

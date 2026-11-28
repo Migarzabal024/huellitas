@@ -21,7 +21,32 @@ Para probar la app sin crear cuentas nuevas, podés usar estos accesos de ejempl
 | Admin · Super admin | `/admin/ingresar` | `admin@huellitas.app` | cualquiera | Acceso total: Equipo, Configuración, eliminar cuentas |
 | Admin · Moderador | `/admin/ingresar` | `moderador@huellitas.app` | cualquiera | Puede editar/suspender/aprobar, pero no eliminar ni ver Equipo/Configuración |
 
-> En esta versión (todavía sin backend) el login de adoptante y de refugio no valida contra una base de usuarios real: cualquier combinación de email/contraseña entra con la cuenta de ejemplo de arriba. El login de admin sí distingue el rol según el email usado.
+> En esta versión (todavía sin backend) el login de adoptante y de refugio no valida contra una base de usuarios real: cualquier combinación de email/contraseña entra con la cuenta de ejemplo de arriba. El login de admin sí distingue el rol según el email usado. Si conectás el backend real (ver sección siguiente), esto cambia: ahí sí hace falta una cuenta real para entrar.
+
+## Backend real (Supabase)
+
+La app puede correr en dos modos, sin tocar código:
+
+- **Modo demo** (por defecto, sin configurar nada): todo vive en memoria del navegador, se reinicia al recargar la página, y el login de adoptante/refugio acepta cualquier email/contraseña (ver "Usuarios de prueba" más arriba).
+- **Modo real**, conectado a un proyecto de [Supabase](https://supabase.com) (Postgres + Auth + Storage + Realtime, gratis para empezar):
+  - **Auth real**: alta y login con email/contraseña de verdad para adoptantes y refugios (Supabase Auth). El login de admin valida contra una cuenta real de la tabla `admins`.
+  - **Base de datos real**: refugios, hogares, mascotas, fichas en adopción, admins y auditoría quedan en tablas Postgres (ver `supabase/schema.sql`), no en memoria. Los datos sobreviven a un refresh o a cerrar el navegador.
+  - **Storage real de imágenes**: las fotos de mascotas (sacadas con la cámara del celular gracias a `capture="environment"` en los inputs, o subidas desde la galería) se guardan en un bucket de Supabase Storage y quedan accesibles por URL pública, en vez de como un archivo local del navegador.
+  - **Chat persistente**: los mensajes con la mentora se guardan en la tabla `messages` y se sincronizan en vivo con Supabase Realtime (si el hogar abre la app en otro dispositivo, ve la misma conversación).
+
+### Cómo activarlo
+
+1. Creá un proyecto gratuito en [supabase.com](https://supabase.com).
+2. Abrí el **SQL Editor** del proyecto, pegá el contenido completo de [`supabase/schema.sql`](supabase/schema.sql) y ejecutalo. Esto crea todas las tablas, las políticas de seguridad (RLS) y el bucket de fotos.
+3. En **Project settings → API**, copiá el **Project URL** y la **anon public key**.
+4. Copiá `.env.example` a `.env` y completá:
+   ```
+   VITE_SUPABASE_URL=https://tu-proyecto.supabase.co
+   VITE_SUPABASE_ANON_KEY=tu-anon-public-key
+   ```
+5. Reiniciá `npm run dev` (o volvé a buildear). La app detecta las variables y pasa automáticamente a modo real.
+
+> Con el backend real conectado, las cuentas de ejemplo de la sección "Usuarios de prueba" ya no existen hasta que las crees vos mismo registrándote desde la app (`/bienvenida`, `/registro/refugio`) o cargándolas a mano en Supabase. Las dos cuentas de admin (`admin@huellitas.app` / `moderador@huellitas.app`) hay que crearlas como usuarios de Supabase Auth y luego insertar su fila correspondiente en la tabla `admins` con el mismo `auth_user_id`.
 
 ## Modelo de datos
 
@@ -264,8 +289,9 @@ npm run preview
 
 ## Próximos pasos
 
-- Conectar a un backend real (autenticación, base de datos de mascotas y familias, chat persistente, almacenamiento real de imágenes en vez de archivos locales del navegador)
+- ✅ Backend real (Supabase): auth, base de datos, storage de imágenes y chat persistente — ver sección "Backend real (Supabase)"
 - Notificaciones push para recordatorios de cuidados y alertas del refugio
-- Asignación real de mentoras desde el panel del refugio
-- Mensajería directa entre refugio y familia adoptante
-- Persistir el historial de auditoría entre sesiones (hoy vive en memoria y se reinicia al recargar)
+- Asignación real de mentoras desde el panel del refugio (hoy "Marina Acosta" es fija)
+- Mensajería directa entre refugio y familia adoptante (hoy el chat es solo adoptante ↔ mentora)
+- Endurecer las políticas de seguridad (RLS) de Supabase antes de producción, en especial los permisos de moderador vs. super admin a nivel de base (hoy esa distinción vive solo en el frontend)
+- Dar de alta la cuenta de Supabase Auth del admin automáticamente al invitarlo desde "Equipo" (hoy hay que crearla a mano en Supabase)

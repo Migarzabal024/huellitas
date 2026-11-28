@@ -5,13 +5,23 @@ import { useApp } from '../data/store';
 export default function AdminLogin() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const { loginAdmin } = useApp();
+  const { loginAdmin, backendEnabled } = useApp();
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
   const navigate = useNavigate();
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    loginAdmin(email);
-    navigate('/admin/inicio');
+    setError('');
+    setSubmitting(true);
+    try {
+      await loginAdmin(email, password);
+      navigate('/admin/inicio');
+    } catch (err) {
+      setError(err.message || 'No pudimos iniciar sesión. Revisá tus datos.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -53,17 +63,22 @@ export default function AdminLogin() {
               className="w-full rounded-2xl border border-white/15 bg-white/10 text-white placeholder:text-white/30 px-4 py-3 text-sm outline-none focus:border-[var(--color-coral)]"
             />
           </div>
+          {error && <p className="text-sm font-semibold text-[var(--color-coral)]">{error}</p>}
+
           <button
             type="submit"
-            className="btn-playful w-full bg-[var(--color-coral)] hover:bg-[var(--color-coral-dark)] text-[var(--color-ink-fixed)] font-bold px-6 py-3 rounded-full"
+            disabled={submitting}
+            className="btn-playful w-full bg-[var(--color-coral)] hover:bg-[var(--color-coral-dark)] text-[var(--color-ink-fixed)] font-bold px-6 py-3 rounded-full disabled:opacity-60"
           >
-            Ingresar como admin
+            {submitting ? 'Ingresando…' : 'Ingresar como admin'}
           </button>
         </form>
 
         <p className="mt-5 text-xs text-white/40 leading-relaxed">
-          Demo: <span className="text-white/60">admin@huellitas.app</span> (Super admin) o{' '}
-          <span className="text-white/60">moderador@huellitas.app</span> (Moderador), cualquier contraseña.
+          {backendEnabled
+            ? 'Ingresá con el email y la contraseña de una cuenta de admin ya creada en la base.'
+            : (<>Demo: <span className="text-white/60">admin@huellitas.app</span> (Super admin) o{' '}
+              <span className="text-white/60">moderador@huellitas.app</span> (Moderador), cualquier contraseña.</>)}
         </p>
       </div>
     </div>

@@ -9,16 +9,23 @@ const tabs = [
 ];
 
 export default function FichaClinica() {
-  const { pet, pets, selectedPetId, setSelectedPetId, setPetPhoto } = useApp();
+  const { pet, pets, selectedPetId, setSelectedPetId, setPetPhoto, uploadPhoto } = useApp();
   const [tab, setTab] = useState('vacunas');
   const [query, setQuery] = useState('');
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
 
-  const handlePhoto = (e) => {
+  const handlePhoto = async (e) => {
     const file = e.target.files?.[0];
     if (!file || !pet) return;
-    const reader = new FileReader();
-    reader.onload = () => setPetPhoto(pet.id, reader.result);
-    reader.readAsDataURL(file);
+    setUploadingPhoto(true);
+    try {
+      const url = await uploadPhoto(file);
+      setPetPhoto(pet.id, url);
+    } catch (err) {
+      console.error('No se pudo subir la foto:', err);
+    } finally {
+      setUploadingPhoto(false);
+    }
   };
 
   const vaccines = pet?.vaccines || [];
@@ -52,8 +59,8 @@ export default function FichaClinica() {
           <p className="font-semibold text-sm">Foto de {pet.name}</p>
           <p className="text-xs text-ink/50 mb-2">Subí una foto real para reconocerla fácil en toda la app.</p>
           <label className="btn-playful inline-block cursor-pointer text-xs font-bold text-white bg-[var(--color-forest)] px-3 py-1.5 rounded-full">
-            Cambiar foto
-            <input type="file" accept="image/*" capture="environment" className="hidden" onChange={handlePhoto} />
+            {uploadingPhoto ? 'Subiendo…' : 'Cambiar foto'}
+            <input type="file" accept="image/*" capture="environment" className="hidden" onChange={handlePhoto} disabled={uploadingPhoto} />
           </label>
         </div>
       </div>

@@ -3,7 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useApp } from '../data/store';
 
 export default function RegistroAdoptante() {
-  const { registerOwner, shelters } = useApp();
+  const { registerOwner, shelters, uploadPhoto } = useApp();
   const [form, setForm] = useState({
     name: '',
     partnerName: '',
@@ -16,22 +16,39 @@ export default function RegistroAdoptante() {
     shelterId: shelters[0]?.id || '',
   });
   const [adoptaEnPareja, setAdoptaEnPareja] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
   const navigate = useNavigate();
 
   const update = (key) => (e) => setForm((prev) => ({ ...prev, [key]: e.target.value }));
 
-  const handlePhoto = (e) => {
+  const handlePhoto = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => setForm((prev) => ({ ...prev, petPhoto: reader.result }));
-    reader.readAsDataURL(file);
+    setUploadingPhoto(true);
+    try {
+      const url = await uploadPhoto(file);
+      setForm((prev) => ({ ...prev, petPhoto: url }));
+    } catch (err) {
+      console.error('No se pudo subir la foto:', err);
+    } finally {
+      setUploadingPhoto(false);
+    }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    registerOwner({ ...form, partnerName: adoptaEnPareja ? form.partnerName : '' });
-    navigate('/cuestionario');
+    setError('');
+    setSubmitting(true);
+    try {
+      await registerOwner({ ...form, partnerName: adoptaEnPareja ? form.partnerName : '' });
+      navigate('/cuestionario');
+    } catch (err) {
+      setError(err.message || 'No pudimos crear tu cuenta. Probá de nuevo.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -109,17 +126,20 @@ export default function RegistroAdoptante() {
                   : <div className="w-full h-full flex items-center justify-center text-xl">🐾</div>}
               </div>
               <label className="btn-playful inline-block cursor-pointer text-xs font-bold text-[var(--color-forest)] border border-[var(--color-forest)] px-3 py-2 rounded-full">
-                Subir foto
-                <input type="file" accept="image/*" capture="environment" className="hidden" onChange={handlePhoto} />
+                {uploadingPhoto ? 'Subiendo…' : 'Subir foto'}
+                <input type="file" accept="image/*" capture="environment" className="hidden" onChange={handlePhoto} disabled={uploadingPhoto} />
               </label>
             </div>
           </div>
 
+          {error && <p className="text-sm font-semibold text-[var(--color-coral-dark)]">{error}</p>}
+
           <button
             type="submit"
-            className="btn-playful w-full bg-[var(--color-coral)] hover:bg-[var(--color-coral-dark)] text-[var(--color-ink-fixed)] font-bold px-6 py-3 rounded-full"
+            disabled={submitting}
+            className="btn-playful w-full bg-[var(--color-coral)] hover:bg-[var(--color-coral-dark)] text-[var(--color-ink-fixed)] font-bold px-6 py-3 rounded-full disabled:opacity-60"
           >
-            Crear mi cuenta
+            {submitting ? 'Creando cuenta…' : 'Crear mi cuenta'}
           </button>
         </form>
 

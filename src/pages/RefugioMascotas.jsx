@@ -4,12 +4,13 @@ import { useApp } from '../data/store';
 const speciesOptions = ['Perro', 'Gato', 'Otro'];
 
 export default function RefugioMascotas() {
-  const { shelterListings, addListing, updateListing, removeListing, adoptListing } = useApp();
+  const { shelterListings, addListing, updateListing, removeListing, adoptListing, uploadPhoto } = useApp();
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(emptyForm());
   const [adoptingId, setAdoptingId] = useState(null);
   const [adoptForm, setAdoptForm] = useState({ member1: '', member2: '', email: '', city: '' });
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
 
   function emptyForm() {
     return { name: '', species: 'Perro', breed: '', age: '', sex: 'Hembra', description: '', photo: '' };
@@ -17,12 +18,18 @@ export default function RefugioMascotas() {
 
   const update = (key) => (e) => setForm((prev) => ({ ...prev, [key]: e.target.value }));
 
-  const handlePhoto = (e) => {
+  const handlePhoto = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => setForm((prev) => ({ ...prev, photo: reader.result }));
-    reader.readAsDataURL(file);
+    setUploadingPhoto(true);
+    try {
+      const url = await uploadPhoto(file);
+      setForm((prev) => ({ ...prev, photo: url }));
+    } catch (err) {
+      console.error('No se pudo subir la foto:', err);
+    } finally {
+      setUploadingPhoto(false);
+    }
   };
 
   const openNew = () => {
@@ -93,8 +100,8 @@ export default function RefugioMascotas() {
                   : <div className="w-full h-full flex items-center justify-center text-2xl">🐾</div>}
               </div>
               <label className="btn-playful inline-block cursor-pointer text-xs font-bold text-white bg-[var(--color-forest)] px-3 py-2 rounded-full">
-                Subir foto
-                <input type="file" accept="image/*" capture="environment" className="hidden" onChange={handlePhoto} />
+                {uploadingPhoto ? 'Subiendo…' : 'Subir foto'}
+                <input type="file" accept="image/*" capture="environment" className="hidden" onChange={handlePhoto} disabled={uploadingPhoto} />
               </label>
             </div>
           </div>

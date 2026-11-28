@@ -7,16 +7,26 @@ export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const { loginOwner, loginShelter } = useApp();
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
   const navigate = useNavigate();
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (selectedRole === 'adoptante') {
-      loginOwner();
-      navigate('/inicio');
-    } else {
-      loginShelter();
-      navigate('/refugio/inicio');
+    setError('');
+    setSubmitting(true);
+    try {
+      if (selectedRole === 'adoptante') {
+        await loginOwner(email, password);
+        navigate('/inicio');
+      } else {
+        await loginShelter(email, password);
+        navigate('/refugio/inicio');
+      }
+    } catch (err) {
+      setError(err.message || 'No pudimos iniciar sesión. Revisá tus datos.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -72,11 +82,14 @@ export default function Login() {
               className="w-full rounded-2xl border border-[var(--color-line)] bg-white px-4 py-3 text-sm outline-none focus:border-[var(--color-forest)]"
             />
           </div>
+          {error && <p className="text-sm font-semibold text-[var(--color-coral-dark)]">{error}</p>}
+
           <button
             type="submit"
-            className="btn-playful w-full bg-[var(--color-coral)] hover:bg-[var(--color-coral-dark)] text-[var(--color-ink-fixed)] font-bold px-6 py-3 rounded-full"
+            disabled={submitting}
+            className="btn-playful w-full bg-[var(--color-coral)] hover:bg-[var(--color-coral-dark)] text-[var(--color-ink-fixed)] font-bold px-6 py-3 rounded-full disabled:opacity-60"
           >
-            Ingresar
+            {submitting ? 'Ingresando…' : 'Ingresar'}
           </button>
         </form>
 

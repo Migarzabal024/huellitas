@@ -1,4 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react';
+import { supabase, backendEnabled } from '../lib/supabaseClient';
+import * as backend from '../lib/backend';
 
 // Avatar ilustrado determinístico (SVG inline en base64) para mascotas que
 // todavía no tienen una foto real subida por el refugio o el adoptante.
@@ -168,20 +170,61 @@ export function AppProvider({ children }) {
   const currentAdmin = admins.find((a) => a.id === currentAdminId) || null;
   const isSuperAdmin = currentAdmin?.role === 'Super admin';
 
+  // Si hay un proyecto de Supabase conectado (ver .env / lib/supabaseClient),
+  // reemplazamos los datos de ejemplo por los datos reales de la base ni
+  // bien se monta la app. Sin backend configurado, todo sigue funcionando
+  // igual que antes (modo demo, en memoria).
+  useEffect(() => {
+    if (!backendEnabled) return;
+    (async () => {
+      try {
+        const data = await backend.fetchAll();
+        setShelters(data.shelters);
+        setHouseholds(data.households);
+        setPets(data.pets);
+        setListings(data.listings);
+        setAdmins(data.admins);
+        if (data.settings) setSettings(data.settings);
+        const log = await backend.fetchAuditLog();
+        setAuditLog(log);
+      } catch (err) {
+        console.error('No se pudo cargar la base real de Supabase:', err);
+      }
+    })();
+  }, []);
+
+  // Chat persistente: cuando hay un hogar logueado y backend real, traemos
+  // el historial guardado y nos suscribimos a mensajes nuevos en vivo.
+  useEffect(() => {
+    if (!backendEnabled || !currentHouseholdId) return;
+    let unsubscribe = () => {};
+    (async () => {
+      try {
+        const history = await backend.fetchMessages(currentHouseholdId);
+        setMessages(history);
+        unsubscribe = backend.subscribeMessages(currentHouseholdId, (msg) => {
+          setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
+        });
+      } catch (err) {
+        console.error('No se pudo cargar/suscribir el chat:', err);
+      }
+    })();
+    return () => unsubscribe();
+  }, [currentHouseholdId]);
+
   // Historial de auditoría: registra quién hizo qué acción administrativa
   // y cuándo. Queda en orden del más reciente al más viejo.
   const logAction = (action, target) => {
-    setAuditLog((prev) => [
-      {
-        id: `log${prev.length + 1}-${Date.now()}`,
-        adminName: currentAdmin?.name || 'Admin',
-        adminRole: currentAdmin?.role || '—',
-        action,
-        target,
-        time: new Date().toLocaleString('es-AR', { dateStyle: 'medium', timeStyle: 'short' }),
-      },
-      ...prev,
-    ]);
+    const entry = {
+      id: `log${auditLog.length + 1}-${Date.now()}`,
+      adminName: currentAdmin?.name || 'Admin',
+      adminRole: currentAdmin?.role || '—',
+      action,
+      target,
+      time: new Date().toLocaleString('es-AR', { dateStyle: 'medium', timeStyle: 'short' }),
+    };
+    setAuditLog((prev) => [entry, ...prev]);
+    if (backendEnabled) backend.insertAuditLog(entry).catch((err) => console.error(err));
   };
 
   // --- Derivados: relaciones resueltas, como un JOIN ------------------
@@ -214,10 +257,32 @@ export function AppProvider({ children }) {
 
   const sendMessage = (text) => {
     if (!text.trim()) return;
+    if (backendEnabled && currentHouseholdId) {
+      // En modo real no lo agregamos "a mano": queda persistido en la base
+      // y vuelve por la suscripción en vivo (así el chat es el mismo para
+      // cualquier dispositivo donde el hogar inicie sesión).
+      backend.sendMessage(currentHouseholdId, 'me', text).catch((err) => console.error('No se pudo enviar el mensaje:', err));
+      return;
+    }
     setMessages((prev) => [
       ...prev,
       { id: `m${prev.length + 1}`, from: 'me', text, time: 'ahora' },
     ]);
+  };
+
+  // Sube una foto real (cámara del celular o galería) a Supabase Storage
+  // cuando hay backend conectado; si no, cae al modo demo (data URL local,
+  // solo visible en este navegador).
+  const uploadPhoto = async (file) => {
+    if (backendEnabled) {
+      return backend.uploadPetPhoto(file);
+    }
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
   };
 
   // Alta de una mascota más para el hogar logueado (un hogar puede tener
@@ -238,12 +303,18 @@ export function AppProvider({ children }) {
     };
     setPets((prev) => [...prev, newPet]);
     setSelectedPetId(newPet.id);
+    if (backendEnabled) {
+      backend.insertPet(newPet).catch((err) => console.error('No se pudo guardar la mascota:', err));
+    }
   };
 
   // El adoptante puede actualizar la foto de su propia mascota (por ej.
   // subir una foto real luego de registrarla).
   const setPetPhoto = (petId, photo) => {
     setPets((prev) => prev.map((p) => (p.id === petId ? { ...p, photo } : p)));
+    if (backendEnabled) {
+      backend.writePet(petId, { photo }).catch((err) => console.error('No se pudo guardar la foto:', err));
+    }
   };
 
   // El refugio publica/edita/retira fichas de mascotas en adopción, cada
@@ -262,14 +333,30 @@ export function AppProvider({ children }) {
       ...data,
     };
     setListings((prev) => [newListing, ...prev]);
+    if (backendEnabled) {
+      backend
+        .insertListing(currentShelterId, newListing)
+        .then(({ data, error }) => {
+          if (error) throw error;
+          // Reemplazamos el id temporal por el real que asignó la base.
+          setListings((prev) => prev.map((l) => (l.id === newListing.id ? { ...l, id: data.id } : l)));
+        })
+        .catch((err) => console.error('No se pudo publicar la mascota en adopción:', err));
+    }
   };
 
   const updateListing = (id, data) => {
     setListings((prev) => prev.map((l) => (l.id === id ? { ...l, ...data } : l)));
+    if (backendEnabled) {
+      backend.writeListing(id, data).catch((err) => console.error('No se pudo guardar la ficha:', err));
+    }
   };
 
   const removeListing = (id) => {
     setListings((prev) => prev.filter((l) => l.id !== id));
+    if (backendEnabled) {
+      backend.deleteListing(id).catch((err) => console.error('No se pudo quitar la ficha:', err));
+    }
   };
 
   // Elegir un perfil deja a los otros dos completamente inaccesibles: cada
@@ -298,7 +385,26 @@ export function AppProvider({ children }) {
 
   // Registro de un adoptante: crea el hogar (1 o 2 integrantes, según si
   // adopta en pareja) y su primera mascota, ligados al refugio elegido.
-  const registerOwner = (data) => {
+  const registerOwner = async (data) => {
+    if (backendEnabled) {
+      const members = [data.name, data.partnerName].filter(Boolean);
+      const { household: newHousehold, pet: newPet } = await backend.signUpOwner({
+        email: data.email,
+        password: data.password,
+        members,
+        city: data.city || '—',
+        shelterId: data.shelterId || null,
+        petName: data.petName,
+        petSpecies: data.petSpecies || 'Perro',
+        petPhoto: data.petPhoto || null,
+      });
+      chooseAdoptante();
+      setHouseholds((prev) => [newHousehold, ...prev]);
+      setPets((prev) => [...prev, newPet]);
+      setCurrentHouseholdId(newHousehold.id);
+      setSelectedPetId(newPet.id);
+      return;
+    }
     chooseAdoptante();
     const members = [data.name, data.partnerName].filter(Boolean);
     const newHousehold = {
@@ -330,14 +436,36 @@ export function AppProvider({ children }) {
     setSelectedPetId(newPet.id);
   };
 
-  const loginOwner = () => {
+  const loginOwner = async (email, password) => {
+    if (backendEnabled) {
+      const { household: h, pets: ownPets } = await backend.signInOwner(email, password);
+      chooseAdoptante();
+      setOnboardingDone(true);
+      setHouseholds((prev) => (prev.some((x) => x.id === h.id) ? prev : [h, ...prev]));
+      setPets((prev) => [...prev.filter((p) => p.householdId !== h.id), ...ownPets]);
+      setCurrentHouseholdId(h.id);
+      setSelectedPetId(ownPets[0]?.id || null);
+      return;
+    }
     chooseAdoptante();
     setOnboardingDone(true);
     setCurrentHouseholdId('ho1');
     setSelectedPetId('p1');
   };
 
-  const registerShelter = (data) => {
+  const registerShelter = async (data) => {
+    if (backendEnabled) {
+      const newShelter = await backend.signUpShelter({
+        email: data.email,
+        password: data.password,
+        name: data.name,
+        city: data.city,
+      });
+      chooseRefugio();
+      setShelters((prev) => [newShelter, ...prev]);
+      setCurrentShelterId(newShelter.id);
+      return;
+    }
     chooseRefugio();
     const newShelter = {
       id: `sh${nextShelterId++}`,
@@ -351,12 +479,26 @@ export function AppProvider({ children }) {
     setCurrentShelterId(newShelter.id);
   };
 
-  const loginShelter = () => {
+  const loginShelter = async (email, password) => {
+    if (backendEnabled) {
+      const s = await backend.signInShelter(email, password);
+      chooseRefugio();
+      setShelters((prev) => (prev.some((x) => x.id === s.id) ? prev : [s, ...prev]));
+      setCurrentShelterId(s.id);
+      return;
+    }
     chooseRefugio();
     setCurrentShelterId('sh1');
   };
 
-  const loginAdmin = (email) => {
+  const loginAdmin = async (email, password) => {
+    if (backendEnabled) {
+      const a = await backend.signInAdmin(email, password);
+      chooseAdmin();
+      setAdmins((prev) => (prev.some((x) => x.id === a.id) ? prev : [a, ...prev]));
+      setCurrentAdminId(a.id);
+      return;
+    }
     chooseAdmin();
     const match = admins.find((a) => a.email.toLowerCase() === (email || '').toLowerCase());
     setCurrentAdminId(match ? match.id : admins[0]?.id || null);
@@ -365,6 +507,7 @@ export function AppProvider({ children }) {
   // Logout total: vuelve a la pantalla de elección de perfil y borra
   // cualquier rastro de la sesión anterior (adoptante, refugio o admin).
   const logout = () => {
+    if (backendEnabled) backend.signOut().catch(() => {});
     setRole(null);
     setOnboardingDone(false);
     setExperience(null);
@@ -382,6 +525,7 @@ export function AppProvider({ children }) {
     const h = households.find((x) => x.id === id);
     setHouseholds((prev) => prev.map((h) => (h.id === id ? { ...h, ...data } : h)));
     logAction('Editó un hogar adoptante', h?.members?.join(' y ') || id);
+    if (backendEnabled) backend.writeHousehold(id, data).catch((err) => console.error(err));
   };
 
   const toggleHouseholdStatus = (id) => {
@@ -391,6 +535,7 @@ export function AppProvider({ children }) {
       prev.map((h) => (h.id === id ? { ...h, status: h.status === 'Suspendido' ? 'Al día' : 'Suspendido' } : h))
     );
     logAction(next === 'Suspendido' ? 'Suspendió un hogar adoptante' : 'Reactivó un hogar adoptante', h?.members?.join(' y ') || id);
+    if (backendEnabled) backend.writeHousehold(id, { status: next }).catch((err) => console.error(err));
   };
 
   const removeHousehold = (id) => {
@@ -398,12 +543,14 @@ export function AppProvider({ children }) {
     setHouseholds((prev) => prev.filter((h) => h.id !== id));
     setPets((prev) => prev.filter((p) => p.householdId !== id)); // borrado en cascada de sus mascotas
     logAction('Eliminó un hogar adoptante (y sus mascotas)', h?.members?.join(' y ') || id);
+    if (backendEnabled) backend.deleteHousehold(id).catch((err) => console.error(err));
   };
 
   const updateShelterRecord = (id, data) => {
     const s = shelters.find((x) => x.id === id);
     setShelters((prev) => prev.map((s) => (s.id === id ? { ...s, ...data } : s)));
     logAction('Editó un refugio', s?.name || id);
+    if (backendEnabled) backend.writeShelter(id, data).catch((err) => console.error(err));
   };
 
   const toggleShelterStatus = (id) => {
@@ -413,12 +560,14 @@ export function AppProvider({ children }) {
       prev.map((s) => (s.id === id ? { ...s, status: s.status === 'Activo' ? 'Suspendido' : 'Activo' } : s))
     );
     logAction(next === 'Suspendido' ? 'Suspendió un refugio' : 'Reactivó un refugio', s?.name || id);
+    if (backendEnabled) backend.writeShelter(id, { status: next }).catch((err) => console.error(err));
   };
 
   const approveShelter = (id) => {
     const s = shelters.find((x) => x.id === id);
     setShelters((prev) => prev.map((s) => (s.id === id ? { ...s, status: 'Activo' } : s)));
     logAction('Aprobó un refugio pendiente de revisión', s?.name || id);
+    if (backendEnabled) backend.writeShelter(id, { status: 'Activo' }).catch((err) => console.error(err));
   };
 
   const removeShelter = (id) => {
@@ -429,11 +578,14 @@ export function AppProvider({ children }) {
     setHouseholds((prev) => prev.filter((h) => h.shelterId !== id));
     setPets((prev) => prev.filter((p) => !orphanHouseholdIds.includes(p.householdId)));
     logAction('Eliminó un refugio (y sus hogares/mascotas)', s?.name || id);
+    // La base ya hace el borrado en cascada sola (foreign keys ON DELETE CASCADE).
+    if (backendEnabled) backend.deleteShelter(id).catch((err) => console.error(err));
   };
 
   const toggleSetting = (key) => {
     setSettings((prev) => ({ ...prev, [key]: !prev[key] }));
     logAction('Cambió un parámetro de la plataforma', key);
+    if (backendEnabled) backend.writeSettings({ [key]: !settings[key] }).catch((err) => console.error(err));
   };
 
   // --- Gestión de cuentas de administrador (solo super admin) ----------
@@ -447,12 +599,25 @@ export function AppProvider({ children }) {
     };
     setAdmins((prev) => [newAdmin, ...prev]);
     logAction('Creó una cuenta de administrador', `${newAdmin.name} (${newAdmin.role})`);
+    // Nota: en modo real, la cuenta de auth (email/contraseña) de este admin
+    // todavía se crea aparte (ver sección "Backend real" del README); esto
+    // deja la fila lista para vincularla con auth_user_id cuando inicie sesión.
+    if (backendEnabled) {
+      backend
+        .insertAdmin({ name: newAdmin.name, email: newAdmin.email, role: newAdmin.role, status: newAdmin.status })
+        .then(({ data: row, error }) => {
+          if (error) throw error;
+          setAdmins((prev) => prev.map((x) => (x.id === newAdmin.id ? { ...x, id: row.id } : x)));
+        })
+        .catch((err) => console.error(err));
+    }
   };
 
   const updateAdminRecord = (id, data) => {
     const a = admins.find((x) => x.id === id);
     setAdmins((prev) => prev.map((x) => (x.id === id ? { ...x, ...data } : x)));
     logAction('Editó una cuenta de administrador', a?.name || id);
+    if (backendEnabled) backend.writeAdmin(id, data).catch((err) => console.error(err));
   };
 
   const toggleAdminStatus = (id) => {
@@ -460,12 +625,14 @@ export function AppProvider({ children }) {
     const next = a?.status === 'Suspendido' ? 'Activo' : 'Suspendido';
     setAdmins((prev) => prev.map((x) => (x.id === id ? { ...x, status: next } : x)));
     logAction(next === 'Suspendido' ? 'Suspendió una cuenta de administrador' : 'Reactivó una cuenta de administrador', a?.name || id);
+    if (backendEnabled) backend.writeAdmin(id, { status: next }).catch((err) => console.error(err));
   };
 
   const removeAdmin = (id) => {
     const a = admins.find((x) => x.id === id);
     setAdmins((prev) => prev.filter((x) => x.id !== id));
     logAction('Eliminó una cuenta de administrador', a?.name || id);
+    if (backendEnabled) backend.deleteAdmin(id).catch((err) => console.error(err));
   };
 
   // --- Convertir una mascota en adopción en un hogar adoptante real,
@@ -500,6 +667,27 @@ export function AppProvider({ children }) {
     setPets((prev) => [...prev, newPet]);
     setListings((prev) => prev.filter((l) => l.id !== listingId));
     logAction('Convirtió una mascota en adopción en un hogar adoptante', `${listing.name} → ${[member1, member2].filter(Boolean).join(' y ')}`);
+    // Nota: en modo real esto todavía crea el hogar sin una cuenta de auth
+    // propia (la familia no eligió contraseña acá); el refugio puede
+    // invitarla después a crear su login desde /registro/adoptante.
+    if (backendEnabled) {
+      supabase
+        .from('households')
+        .insert({ members: newHousehold.members, email, city, shelter_id: listing.shelterId })
+        .select()
+        .single()
+        .then(({ data: hRow, error: hErr }) => {
+          if (hErr) throw hErr;
+          setHouseholds((prev) => prev.map((h) => (h.id === newHousehold.id ? { ...h, id: hRow.id } : h)));
+          return backend.insertPet({ ...newPet, householdId: hRow.id });
+        })
+        .then((res) => {
+          if (res?.error) throw res.error;
+          if (res?.data) setPets((prev) => prev.map((p) => (p.id === newPet.id ? { ...p, id: res.data.id, householdId: res.data.household_id } : p)));
+        })
+        .then(() => backend.deleteListing(listingId))
+        .catch((err) => console.error('No se pudo convertir la ficha en hogar adoptante:', err));
+    }
   };
 
   const value = {
@@ -509,6 +697,8 @@ export function AppProvider({ children }) {
     isAdmin: role === 'admin',
     theme,
     toggleTheme,
+    backendEnabled,
+    uploadPhoto,
     onboardingDone,
     setOnboardingDone,
     chooseAdoptante,

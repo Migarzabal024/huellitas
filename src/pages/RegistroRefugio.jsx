@@ -4,15 +4,25 @@ import { useApp } from '../data/store';
 
 export default function RegistroRefugio() {
   const [form, setForm] = useState({ name: '', email: '', city: '', password: '' });
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
   const { registerShelter } = useApp();
   const navigate = useNavigate();
 
   const update = (key) => (e) => setForm((prev) => ({ ...prev, [key]: e.target.value }));
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    registerShelter(form);
-    navigate('/refugio/inicio');
+    setError('');
+    setSubmitting(true);
+    try {
+      await registerShelter(form);
+      navigate('/refugio/inicio');
+    } catch (err) {
+      setError(err.message || 'No pudimos crear la cuenta. Probá de nuevo.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -32,11 +42,14 @@ export default function RegistroRefugio() {
           <Field label="Ciudad" value={form.city} onChange={update('city')} placeholder="Buenos Aires" />
           <Field label="Contraseña" type="password" value={form.password} onChange={update('password')} placeholder="••••••••" />
 
+          {error && <p className="text-sm font-semibold text-[var(--color-coral-dark)]">{error}</p>}
+
           <button
             type="submit"
-            className="btn-playful w-full bg-[var(--color-forest)] text-white font-bold px-6 py-3 rounded-full"
+            disabled={submitting}
+            className="btn-playful w-full bg-[var(--color-forest)] text-white font-bold px-6 py-3 rounded-full disabled:opacity-60"
           >
-            Crear cuenta de refugio
+            {submitting ? 'Creando cuenta…' : 'Crear cuenta de refugio'}
           </button>
         </form>
 
