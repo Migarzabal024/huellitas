@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useApp } from '../data/store';
 
 const categories = ['Todos', 'Adaptación', 'Salud', 'Alimentación'];
@@ -23,6 +24,12 @@ export default function Ayuda() {
         </p>
         <h1 className="text-2xl font-extrabold mt-1">¿En qué te ayudamos?</h1>
         <p className="text-ink/55 mt-1">Respuestas claras, validadas por el equipo de Huellitas.</p>
+        <Link
+          to="/como-funciona"
+          className="inline-block mt-3 text-sm font-semibold text-[var(--color-forest)] hover:underline"
+        >
+          Ver el instructivo completo de la app →
+        </Link>
       </div>
 
       <input

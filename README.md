@@ -4,19 +4,47 @@ App web real de acompañamiento post-adopción para primeros adoptantes de masco
 
 Este proyecto es la versión funcional (React + Tailwind) de la idea prototipada originalmente en Figma, con un estilo visual propio (celeste, mostaza, crema y azul petróleo, con formas orgánicas) distinto al mockup original.
 
-## Pantallas
+La app tiene **dos tipos de usuario**:
 
+- **Adoptantes**: personas que adoptaron una mascota y quieren organizar sus cuidados.
+- **Refugios / centros de adopción**: organizaciones que quieren hacer seguimiento post-adopción de las familias a las que les entregaron una mascota.
+
+## Cómo funciona (instructivo in-app)
+
+Desde la pantalla de entrada (`/`) o desde Ayuda hay un **instructivo paso a paso** (`/como-funciona`) con dos pestañas, una para adoptantes y otra para refugios, explicando el flujo completo de la app.
+
+## Pantallas — Adoptante
+
+- **Entrada** — elegí si sos adoptante o refugio
 - **Onboarding** — bienvenida a la app
+- **Registro** — creación de cuenta del adoptante (nombre, mascota, email)
 - **Cuestionario** — define el nivel de experiencia del adoptante
 - **Inicio** — resumen del día, próximos cuidados, acceso rápido
 - **Calendario** — agenda mensual con los próximos cuidados
 - **Ficha clínica** — vacunas, atenciones y alimentación de la mascota
 - **Mentora** — chat en vivo con la mentora asignada
-- **Ayuda** — preguntas frecuentes por categoría
+- **Ayuda** — preguntas frecuentes por categoría, con link al instructivo
+
+## Pantallas — Refugio / centro de adopción
+
+- **Registro de refugio** — creación de cuenta de la organización
+- **Inicio del refugio** — panel con estadísticas (familias activas, en adaptación, con alertas)
+- **Familias** — listado buscable y filtrable de familias adoptantes con estado de adaptación
+- **Perfil** — datos de contacto de la organización
 
 ## Capturas de pantalla
 
-Así se ve la app funcionando (capturas reales de la aplicación corriendo):
+### Flujo de entrada, instructivo y creación de cuenta
+
+| Entrada (elegir perfil) | Instructivo · Adoptantes | Instructivo · Refugios |
+|---|---|---|
+| ![Entrada](docs/screenshots/09_entrada.png) | ![Instructivo adoptantes](docs/screenshots/10_como_funciona_adoptante.png) | ![Instructivo refugios](docs/screenshots/11_como_funciona_refugio.png) |
+
+| Ingresar | Registro adoptante | Registro refugio |
+|---|---|---|
+| ![Login](docs/screenshots/12_login.png) | ![Registro adoptante](docs/screenshots/13_registro_adoptante.png) | ![Registro refugio](docs/screenshots/14_registro_refugio.png) |
+
+### App de adoptante
 
 | Onboarding | Cuestionario | Inicio |
 |---|---|---|
@@ -29,6 +57,16 @@ Así se ve la app funcionando (capturas reales de la aplicación corriendo):
 | Ayuda (mobile) | Ayuda (desktop) |
 |---|---|
 | ![Ayuda mobile](docs/screenshots/07_ayuda.png) | ![Ayuda desktop](docs/screenshots/08_desktop_ayuda.png) |
+
+### Panel del refugio / centro de adopción
+
+| Inicio del refugio | Familias | Perfil |
+|---|---|---|
+| ![Refugio inicio](docs/screenshots/15_refugio_inicio.png) | ![Refugio familias](docs/screenshots/16_refugio_familias.png) | ![Refugio perfil](docs/screenshots/17_refugio_perfil.png) |
+
+| Panel del refugio (desktop) |
+|---|
+| ![Refugio desktop](docs/screenshots/18_refugio_desktop.png) |
 
 ## Stack
 
@@ -53,6 +91,8 @@ npm run preview
 
 ## Próximos pasos
 
-- Conectar a un backend real (auth, base de datos de mascotas, chat persistente)
-- Notificaciones push para recordatorios de cuidados
-- Perfil de usuario y múltiples mascotas
+- Conectar a un backend real (autenticación, base de datos de mascotas y familias, chat persistente)
+- Notificaciones push para recordatorios de cuidados y alertas del refugio
+- Perfil de usuario y múltiples mascotas por familia
+- Asignación real de mentoras desde el panel del refugio
+- Mensajería directa entre refugio y familia adoptante

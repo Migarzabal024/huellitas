@@ -26,7 +26,7 @@ export default function Onboarding() {
           <span className="w-1.5 h-1.5 rounded-full bg-white/30" />
         </div>
         <button
-          onClick={() => navigate('/cuestionario')}
+          onClick={() => navigate('/registro/adoptante')}
           className="btn-playful inline-flex items-center gap-2 bg-[var(--color-coral)] hover:bg-[var(--color-coral-dark)] text-[var(--color-ink)] font-bold px-6 py-3 rounded-full shadow-lg"
         >
           Empezar

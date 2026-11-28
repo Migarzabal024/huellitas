@@ -1,0 +1,95 @@
+import { useState } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
+import { useApp } from '../data/store';
+
+export default function Login() {
+  const [role, setRole] = useState('adoptante');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const { setOnboardingDone, setRefugioDone } = useApp();
+  const navigate = useNavigate();
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (role === 'adoptante') {
+      setOnboardingDone(true);
+      navigate('/inicio');
+    } else {
+      setRefugioDone(true);
+      navigate('/refugio/inicio');
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[var(--color-cream)] flex items-center justify-center px-6 py-14 relative overflow-hidden">
+      <div className="absolute -top-20 -right-16 w-64 h-64 bg-[var(--color-sky)]/20 blob-shape" aria-hidden />
+      <div className="w-full max-w-sm relative">
+        <Link to="/" className="text-sm font-semibold text-[var(--color-forest)] hover:underline">← Volver</Link>
+        <h1 className="text-3xl font-extrabold mt-5 text-[var(--color-ink)]">Ingresar</h1>
+        <p className="mt-2 text-ink/60">Elegí tu perfil y entrá a tu cuenta.</p>
+
+        <div className="mt-6 inline-flex bg-white rounded-full card-shadow p-1 border border-[var(--color-line)]">
+          <button
+            type="button"
+            onClick={() => setRole('adoptante')}
+            className={`px-4 py-2 rounded-full text-sm font-semibold transition-colors ${
+              role === 'adoptante' ? 'bg-[var(--color-forest)] text-white' : 'text-ink/55'
+            }`}
+          >
+            Adoptante
+          </button>
+          <button
+            type="button"
+            onClick={() => setRole('refugio')}
+            className={`px-4 py-2 rounded-full text-sm font-semibold transition-colors ${
+              role === 'refugio' ? 'bg-[var(--color-forest)] text-white' : 'text-ink/55'
+            }`}
+          >
+            Refugio
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+          <div>
+            <label className="block text-sm font-semibold text-ink/70 mb-1.5">Email</label>
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="vos@email.com"
+              className="w-full rounded-2xl border border-[var(--color-line)] bg-white px-4 py-3 text-sm outline-none focus:border-[var(--color-forest)]"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-semibold text-ink/70 mb-1.5">Contraseña</label>
+            <input
+              type="password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
+              className="w-full rounded-2xl border border-[var(--color-line)] bg-white px-4 py-3 text-sm outline-none focus:border-[var(--color-forest)]"
+            />
+          </div>
+          <button
+            type="submit"
+            className="btn-playful w-full bg-[var(--color-coral)] hover:bg-[var(--color-coral-dark)] text-[var(--color-ink)] font-bold px-6 py-3 rounded-full"
+          >
+            Ingresar
+          </button>
+        </form>
+
+        <p className="mt-6 text-center text-sm text-ink/55">
+          ¿No tenés cuenta?{' '}
+          <Link
+            to={role === 'adoptante' ? '/bienvenida' : '/registro/refugio'}
+            className="font-semibold text-[var(--color-forest)] hover:underline"
+          >
+            Creá una acá
+          </Link>
+        </p>
+      </div>
+    </div>
+  );
+}

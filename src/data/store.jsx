@@ -45,11 +45,24 @@ const vaccines = [
   { id: 'v2', date: '20 de agosto de 2026', name: 'Vacuna antirrábica' },
 ];
 
+const initialFamilies = [
+  { id: 'fa1', family: 'Cami & Nico', pet: 'Lola · Beagle, 2 años', status: 'En adaptación', since: '12 ago 2026', alert: false },
+  { id: 'fa2', family: 'Juan Pérez', pet: 'Max · Mestizo, 4 años', status: 'Al día', since: '3 jul 2026', alert: false },
+  { id: 'fa3', family: 'Fiorella G.', pet: 'Nina · Gata, 1 año', status: 'Requiere seguimiento', since: '28 oct 2026', alert: true },
+  { id: 'fa4', family: 'Diego & Sol', pet: 'Toby · Caniche, 3 años', status: 'Al día', since: '15 sep 2026', alert: false },
+  { id: 'fa5', family: 'Valentina R.', pet: 'Simón · Gato, 6 meses', status: 'En adaptación', since: '2 nov 2026', alert: false },
+];
+
 export function AppProvider({ children }) {
   const [onboardingDone, setOnboardingDone] = useState(false);
   const [experience, setExperience] = useState(null);
   const [tasks, setTasks] = useState(initialTasks);
   const [messages, setMessages] = useState(initialMessages);
+  const [ownerAccount, setOwnerAccount] = useState(null);
+
+  const [refugioDone, setRefugioDone] = useState(false);
+  const [shelter, setShelter] = useState({ name: 'Refugio Patitas Felices', email: '', city: 'Buenos Aires' });
+  const [families] = useState(initialFamilies);
 
   const toggleTask = (id) => {
     setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, done: !t.done } : t)));
@@ -61,6 +74,15 @@ export function AppProvider({ children }) {
       ...prev,
       { id: `m${prev.length + 1}`, from: 'me', text, time: 'ahora' },
     ]);
+  };
+
+  const registerOwner = (data) => {
+    setOwnerAccount(data);
+  };
+
+  const registerShelter = (data) => {
+    setShelter((prev) => ({ ...prev, ...data }));
+    setRefugioDone(true);
   };
 
   const value = {
@@ -75,8 +97,15 @@ export function AppProvider({ children }) {
     faqs,
     vaccines,
     pet: { name: 'Lola', age: '2 años', weight: '12,4 kg', sex: 'Hembra' },
-    owner: { name: 'Cami' },
+    owner: { name: ownerAccount?.name?.split(' ')[0] || 'Cami' },
+    ownerAccount,
+    registerOwner,
     mentor: { name: 'Marina Acosta', status: 'En línea · suele responder rápido' },
+    refugioDone,
+    setRefugioDone,
+    shelter,
+    registerShelter,
+    families,
   };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
