@@ -318,4 +318,4 @@ npm run preview
 - ✅ Notificaciones de cuidados y alertas (campanita en la app + notificaciones nativas del navegador) — ver sección "Notificaciones"
 - ✅ Dar de alta la cuenta de Supabase Auth del admin automáticamente al invitarlo desde "Equipo" — ver "Invitar admins automáticamente"
 - ✅ Persistir en Supabase la asignación de mentora y la mensajería directa refugio↔familia (tablas `mentors` y `shelter_messages`, con Realtime) — ver sección "Backend real (Supabase)"
-- Endurecer las políticas de seguridad (RLS) de Supabase antes de producción, en especial los permisos de moderador vs. super admin a nivel de base (hoy esa distinción vive solo en el frontend; la Edge Function `invite-admin` sí valida del lado del servidor que quien invita sea super admin)
+- ✅ Endurecer las políticas de seguridad (RLS) de Supabase para los permisos de moderador vs. super admin a nivel de base — ver "Roles diferenciados dentro del panel de admin"

@@ -144,10 +144,10 @@ on conflict do nothing;
 -- -------------------------------------------------------------------
 -- Row Level Security: cada quien ve/edita lo suyo; el catálogo público
 -- (refugios activos y mascotas en adopción) es legible por cualquiera.
--- Nota: esto es un punto de partida razonable para la demo; antes de
--- producción conviene revisar cada política con más detalle (por ej.
--- limitar qué puede tocar un "moderador" vs. un "super admin" también
--- a nivel de base, no solo en el front).
+-- La distinción moderador vs. super admin (gestionar el equipo de admins
+-- y la configuración global de la plataforma es exclusivo del super admin)
+-- también se valida acá, no solo en el frontend — ver las políticas de
+-- "admins" y "platform_settings" más abajo.
 -- -------------------------------------------------------------------
 alter table shelters enable row level security;
 alter table households enable row level security;
@@ -222,14 +222,55 @@ create policy "mensajes directos: hogar o refugio dueño" on shelter_messages fo
     )
   );
 
--- Admins y auditoría: solo usuarios autenticados como admin.
+-- Admins y auditoría: solo usuarios autenticados como admin pueden leer;
+-- dar de alta, editar o borrar OTRAS cuentas de admin, y tocar la
+-- configuración global de la plataforma, es exclusivo del super admin (la
+-- separación moderador/super admin ya no vive solo en el frontend: un
+-- moderador logueado que intente estas operaciones directo contra la base
+-- es rechazado acá, no solo escondido en la UI).
 create policy "admins: lectura para admins" on admins for select
   using (auth.uid() in (select auth_user_id from admins));
+create policy "admins: alta solo super admin" on admins for insert
+  with check (auth.uid() in (select auth_user_id from admins where role = 'Super admin'));
+create policy "admins: edición solo super admin" on admins for update
+  using (auth.uid() in (select auth_user_id from admins where role = 'Super admin'));
+create policy "admins: baja solo super admin" on admins for delete
+  using (auth.uid() in (select auth_user_id from admins where role = 'Super admin'));
+
 create policy "auditoría: lectura/escritura para admins" on audit_log for all
   using (auth.uid() in (select auth_user_id from admins));
-create policy "configuración: lectura para todos, edición solo admins" on platform_settings for select using (true);
-create policy "configuración: edición solo admins" on platform_settings for update
+
+create policy "configuración: lectura para todos" on platform_settings for select using (true);
+create policy "configuración: edición solo super admin" on platform_settings for update
+  using (auth.uid() in (select auth_user_id from admins where role = 'Super admin'));
+
+-- Admins (moderador o super admin, por igual): pueden ver y gestionar
+-- cualquier hogar o refugio desde el panel de admin — esto es lo que ya
+-- hacían updateHousehold/toggleHouseholdStatus/removeHousehold y
+-- updateShelterRecord/toggleShelterStatus/approveShelter/removeShelter en
+-- el store, pero hasta ahora no tenía respaldo a nivel de base (sin esto,
+-- esas acciones las bloqueaba RLS contra un proyecto real).
+create policy "hogares: lectura para admins" on households for select
   using (auth.uid() in (select auth_user_id from admins));
+create policy "hogares: edición para admins" on households for update
+  using (auth.uid() in (select auth_user_id from admins));
+-- Eliminar un hogar (no solo suspenderlo) es exclusivo del super admin, en
+-- línea con la sección "Roles diferenciados" del README.
+create policy "hogares: baja solo super admin" on households for delete
+  using (auth.uid() in (select auth_user_id from admins where role = 'Super admin'));
+
+create policy "refugios: edición para admins" on shelters for update
+  using (auth.uid() in (select auth_user_id from admins));
+create policy "refugios: baja solo super admin" on shelters for delete
+  using (auth.uid() in (select auth_user_id from admins where role = 'Super admin'));
+
+create policy "mascotas: lectura para admins" on pets for select
+  using (auth.uid() in (select auth_user_id from admins));
+-- Las mascotas se borran en cascada al eliminar su hogar/refugio (FK ON
+-- DELETE CASCADE); esta política cubre el caso en que se borre solo la
+-- fila de la mascota, también exclusivo del super admin.
+create policy "mascotas: baja solo super admin" on pets for delete
+  using (auth.uid() in (select auth_user_id from admins where role = 'Super admin'));
 
 -- -------------------------------------------------------------------
 -- Storage: bucket público para las fotos de mascotas (sacadas con el
