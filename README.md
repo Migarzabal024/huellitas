@@ -14,6 +14,22 @@ Este proyecto es la versión funcional (React + Tailwind) de la idea prototipada
 - **Mentora** — chat en vivo con la mentora asignada
 - **Ayuda** — preguntas frecuentes por categoría
 
+## Capturas de pantalla
+
+Así se ve la app funcionando (capturas reales de la aplicación corriendo):
+
+| Onboarding | Cuestionario | Inicio |
+|---|---|---|
+| ![Onboarding](docs/screenshots/01_onboarding.png) | ![Cuestionario](docs/screenshots/02_cuestionario.png) | ![Inicio](docs/screenshots/03_home.png) |
+
+| Calendario | Ficha clínica | Mentora |
+|---|---|---|
+| ![Calendario](docs/screenshots/04_calendario.png) | ![Ficha clínica](docs/screenshots/05_ficha.png) | ![Mentora](docs/screenshots/06_mentora.png) |
+
+| Ayuda (mobile) | Ayuda (desktop) |
+|---|---|
+| ![Ayuda mobile](docs/screenshots/07_ayuda.png) | ![Ayuda desktop](docs/screenshots/08_desktop_ayuda.png) |
+
 ## Stack
 
 - [Vite](https://vite.dev/) + [React](https://react.dev/)
