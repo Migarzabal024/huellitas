@@ -33,6 +33,8 @@ La app puede correr en dos modos, sin tocar código:
   - **Base de datos real**: refugios, hogares, mascotas, fichas en adopción, admins y auditoría quedan en tablas Postgres (ver `supabase/schema.sql`), no en memoria. Los datos sobreviven a un refresh o a cerrar el navegador.
   - **Storage real de imágenes**: las fotos de mascotas (sacadas con la cámara del celular gracias a `capture="environment"` en los inputs, o subidas desde la galería) se guardan en un bucket de Supabase Storage y quedan accesibles por URL pública, en vez de como un archivo local del navegador.
   - **Chat persistente**: los mensajes con la mentora se guardan en la tabla `messages` y se sincronizan en vivo con Supabase Realtime (si el hogar abre la app en otro dispositivo, ve la misma conversación).
+  - **Mentoras y mensajería directa persistentes**: qué mentora tiene asignada cada hogar (`households.mentor_id`) y el hilo de mensajería directa refugio↔familia (tabla `shelter_messages`, también con Realtime) quedan guardados igual que el resto — en modo demo, en cambio, viven solo en memoria de la sesión.
+  - **Alta de admins en un paso**: desde "Equipo" se invita a un admin nuevo por email y queda ya vinculado a una cuenta de Supabase Auth, sin tener que crearla a mano (ver "Invitar admins automáticamente" más abajo).
 
 ### Cómo activarlo
 
@@ -46,7 +48,18 @@ La app puede correr en dos modos, sin tocar código:
    ```
 5. Reiniciá `npm run dev` (o volvé a buildear). La app detecta las variables y pasa automáticamente a modo real.
 
-> Con el backend real conectado, las cuentas de ejemplo de la sección "Usuarios de prueba" ya no existen hasta que las crees vos mismo registrándote desde la app (`/bienvenida`, `/registro/refugio`) o cargándolas a mano en Supabase. Las dos cuentas de admin (`admin@huellitas.app` / `moderador@huellitas.app`) hay que crearlas como usuarios de Supabase Auth y luego insertar su fila correspondiente en la tabla `admins` con el mismo `auth_user_id`.
+> Con el backend real conectado, las cuentas de ejemplo de la sección "Usuarios de prueba" ya no existen hasta que las crees vos mismo registrándote desde la app (`/bienvenida`, `/registro/refugio`) o cargándolas a mano en Supabase. La primera cuenta de admin (antes de tener ningún "Super admin" ya cargado para poder invitar al resto) hay que crearla como usuario de Supabase Auth a mano y luego insertar su fila correspondiente en la tabla `admins` con el mismo `auth_user_id` y `role = 'Super admin'`; de ahí en adelante, los siguientes admins se invitan desde "Equipo" (ver abajo).
+
+### Invitar admins automáticamente
+
+Crear una cuenta de Auth en nombre de otra persona requiere la *service role key* de Supabase, que nunca debe viajar al frontend (ver la nota de seguridad de más abajo). Por eso esto corre en una **Edge Function**, no en el navegador:
+
+1. Instalá la [Supabase CLI](https://supabase.com/docs/guides/cli) y hacé login (`supabase login`).
+2. Desde la carpeta del proyecto: `supabase link --project-ref <tu-project-ref>`.
+3. Desplegá la función: `supabase functions deploy invite-admin`.
+4. Cargá el secreto que la función necesita (la service role key, **no** la pongas nunca en `.env`): `supabase secrets set SUPABASE_SERVICE_ROLE_KEY=<tu-service-role-key>`.
+
+Con eso desplegado, un "Super admin" que carga un admin nuevo desde **Equipo** dispara el alta completa: se crea la cuenta de Auth (la persona recibe un email para elegir su contraseña) y la fila en `admins`, en un solo paso. Si la función todavía no está desplegada, la app cae automáticamente al alta manual de antes (la fila en `admins` sin cuenta de Auth vinculada) y lo avisa por consola.
 
 ## Modelo de datos
 
@@ -303,6 +316,6 @@ npm run preview
 - ✅ Asignación real de mentoras desde el panel del refugio — ver sección "Mentoras y mensajería"
 - ✅ Mensajería directa entre refugio y familia adoptante — ver sección "Mentoras y mensajería"
 - ✅ Notificaciones de cuidados y alertas (campanita en la app + notificaciones nativas del navegador) — ver sección "Notificaciones"
-- Endurecer las políticas de seguridad (RLS) de Supabase antes de producción, en especial los permisos de moderador vs. super admin a nivel de base (hoy esa distinción vive solo en el frontend)
-- Dar de alta la cuenta de Supabase Auth del admin automáticamente al invitarlo desde "Equipo" (hoy hay que crearla a mano en Supabase)
-- Persistir en Supabase la asignación de mentora, la mensajería directa refugio↔familia y las notificaciones (hoy viven en memoria de la sesión; la mentora asignada sí se guarda si hay backend conectado)
+- ✅ Dar de alta la cuenta de Supabase Auth del admin automáticamente al invitarlo desde "Equipo" — ver "Invitar admins automáticamente"
+- ✅ Persistir en Supabase la asignación de mentora y la mensajería directa refugio↔familia (tablas `mentors` y `shelter_messages`, con Realtime) — ver sección "Backend real (Supabase)"
+- Endurecer las políticas de seguridad (RLS) de Supabase antes de producción, en especial los permisos de moderador vs. super admin a nivel de base (hoy esa distinción vive solo en el frontend; la Edge Function `invite-admin` sí valida del lado del servidor que quien invita sea super admin)

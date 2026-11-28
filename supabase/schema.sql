@@ -102,6 +102,27 @@ create table if not exists messages (
   created_at timestamptz not null default now()
 );
 
+-- --- Mentoras (equipo de acompañamiento que el refugio asigna a cada
+--     hogar) -------------------------------------------------------------
+create table if not exists mentors (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  status text
+);
+
+-- A qué mentora está asignado cada hogar (null = todavía sin asignar).
+alter table households add column if not exists mentor_id uuid references mentors(id) on delete set null;
+
+-- --- Mensajería directa refugio ↔ familia (separada del chat con la
+--     mentora: acá habla directo el refugio con el hogar) ----------------
+create table if not exists shelter_messages (
+  id uuid primary key default gen_random_uuid(),
+  household_id uuid not null references households(id) on delete cascade,
+  sender text not null check (sender in ('familia', 'refugio')),
+  text text not null,
+  created_at timestamptz not null default now()
+);
+
 -- --- Parámetros globales de la plataforma (una sola fila) ---------------
 create table if not exists platform_settings (
   id int primary key default 1,
@@ -112,6 +133,13 @@ create table if not exists platform_settings (
   check (id = 1)
 );
 insert into platform_settings (id) values (1) on conflict (id) do nothing;
+
+-- Mentoras de ejemplo (el refugio las asigna a cada hogar desde "Familias").
+insert into mentors (name, status) values
+  ('Marina Acosta', 'En línea · suele responder rápido'),
+  ('Lucas Fernández', 'Responde por la tarde'),
+  ('Rocío Páez', 'En línea · suele responder rápido')
+on conflict do nothing;
 
 -- -------------------------------------------------------------------
 -- Row Level Security: cada quien ve/edita lo suyo; el catálogo público
@@ -129,6 +157,8 @@ alter table admins enable row level security;
 alter table audit_log enable row level security;
 alter table messages enable row level security;
 alter table platform_settings enable row level security;
+alter table mentors enable row level security;
+alter table shelter_messages enable row level security;
 
 -- Refugios: lectura pública (para el catálogo de adopción), escritura solo
 -- del propio refugio o de un admin.
@@ -172,6 +202,25 @@ create policy "fichas de adopción: solo el refugio dueño administra" on listin
 -- Chat: solo el hogar dueño de la conversación.
 create policy "chat: solo el hogar dueño" on messages for all
   using (household_id in (select id from households where auth_user_id = auth.uid()));
+
+-- Mentoras: lectura para cualquier usuario autenticado (para elegir en el
+-- selector del refugio y mostrar el nombre al hogar); solo un admin las
+-- da de alta o edita.
+create policy "mentoras: lectura para autenticados" on mentors for select
+  using (auth.role() = 'authenticated');
+create policy "mentoras: solo admins administran" on mentors for all
+  using (auth.uid() in (select auth_user_id from admins));
+
+-- Mensajería directa refugio↔familia: solo el hogar dueño o el refugio de
+-- ese hogar pueden leer/escribir su propio hilo.
+create policy "mensajes directos: hogar o refugio dueño" on shelter_messages for all
+  using (
+    household_id in (
+      select id from households
+      where auth_user_id = auth.uid()
+         or shelter_id in (select id from shelters where auth_user_id = auth.uid())
+    )
+  );
 
 -- Admins y auditoría: solo usuarios autenticados como admin.
 create policy "admins: lectura para admins" on admins for select

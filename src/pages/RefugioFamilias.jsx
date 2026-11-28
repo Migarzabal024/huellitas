@@ -3,7 +3,16 @@ import { useApp } from '../data/store';
 import { StatusBadge } from './RefugioHome';
 
 export default function RefugioFamilias() {
-  const { shelterHouseholds, allPets, mentors, assignMentor, shelterMessagesByHousehold, sendRefugioMessage } = useApp();
+  const {
+    shelterHouseholds,
+    allPets,
+    mentors,
+    assignMentor,
+    shelterMessagesByHousehold,
+    sendRefugioMessage,
+    openHouseholdThread,
+    closeHouseholdThread,
+  } = useApp();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('Todos');
   const [openId, setOpenId] = useState(null);
@@ -61,7 +70,15 @@ export default function RefugioFamilias() {
             <div key={h.id} className="bg-white rounded-2xl card-shadow px-4 py-4">
               <button
                 type="button"
-                onClick={() => setOpenId(isOpen ? null : h.id)}
+                onClick={() => {
+                  if (isOpen) {
+                    setOpenId(null);
+                    closeHouseholdThread();
+                  } else {
+                    setOpenId(h.id);
+                    openHouseholdThread(h.id);
+                  }
+                }}
                 className="w-full flex items-center gap-4 text-left"
               >
                 <div className="w-11 h-11 bg-[var(--color-sage)] blob-shape flex items-center justify-center text-lg shrink-0">

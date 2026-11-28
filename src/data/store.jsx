@@ -175,8 +175,13 @@ export function AppProvider({ children }) {
   const [settings, setSettings] = useState(defaultSettings);
   const [admins, setAdmins] = useState(initialAdmins);
   const [auditLog, setAuditLog] = useState([]);
-  const [mentors] = useState(initialMentors);
+  const [mentors, setMentors] = useState(initialMentors);
   const [shelterMessages, setShelterMessages] = useState(initialShelterMessages);
+  // Hogar cuyo hilo de mensajería directa (refugio ↔ familia) está activo:
+  // para el adoptante es siempre el propio hogar; para el refugio, el hogar
+  // cuyo panel tiene abierto en "Familias". Controla cuándo traemos el
+  // historial real y nos suscribimos en vivo.
+  const [activeThreadId, setActiveThreadId] = useState(null);
 
   // Notificaciones nativas del navegador: permiso pedido por el usuario
   // desde la campanita. Sin permiso, las alertas solo se ven dentro de la
@@ -224,6 +229,7 @@ export function AppProvider({ children }) {
         setPets(data.pets);
         setListings(data.listings);
         setAdmins(data.admins);
+        if (data.mentors?.length) setMentors(data.mentors);
         if (data.settings) setSettings(data.settings);
         const log = await backend.fetchAuditLog();
         setAuditLog(log);
@@ -251,6 +257,44 @@ export function AppProvider({ children }) {
     })();
     return () => unsubscribe();
   }, [currentHouseholdId]);
+
+  // El adoptante siempre tiene abierto el hilo de mensajería directa de su
+  // propio hogar; el refugio lo activa/desactiva a mano al abrir/cerrar un
+  // hogar en "Familias" (ver openHouseholdThread más abajo).
+  useEffect(() => {
+    if (currentHouseholdId) setActiveThreadId(currentHouseholdId);
+  }, [currentHouseholdId]);
+
+  const openHouseholdThread = (householdId) => setActiveThreadId(householdId);
+  const closeHouseholdThread = () => {
+    if (!currentHouseholdId) setActiveThreadId(null);
+  };
+
+  // Mensajería directa refugio ↔ familia: traemos el historial real y nos
+  // suscribimos en vivo al hilo activo, cuando hay backend conectado.
+  useEffect(() => {
+    if (!backendEnabled || !activeThreadId) return;
+    let unsubscribe = () => {};
+    (async () => {
+      try {
+        const history = await backend.fetchShelterMessages(activeThreadId);
+        setShelterMessages((prev) => ({ ...prev, [activeThreadId]: history }));
+        unsubscribe = backend.subscribeShelterMessages(activeThreadId, (msg) => {
+          setShelterMessages((prev) => {
+            const existing = prev[activeThreadId] || [];
+            if (existing.some((m) => m.id === msg.id)) return prev;
+            return { ...prev, [activeThreadId]: [...existing, msg] };
+          });
+          if (msg.from === 'refugio' && activeThreadId === currentHouseholdId) {
+            notifyBrowser('Mensaje de tu refugio', msg.text);
+          }
+        });
+      } catch (err) {
+        console.error('No se pudo cargar/suscribir la mensajería directa:', err);
+      }
+    })();
+    return () => unsubscribe();
+  }, [activeThreadId]);
 
   // Historial de auditoría: registra quién hizo qué acción administrativa
   // y cuándo. Queda en orden del más reciente al más viejo.
@@ -353,16 +397,15 @@ export function AppProvider({ children }) {
   // 'refugio' (lo manda el panel del refugio).
   const sendHouseholdMessage = (householdId, from, text) => {
     if (!householdId || !text.trim()) return;
+    if (backendEnabled) {
+      // En modo real no lo agregamos "a mano": queda persistido y vuelve
+      // por la suscripción en vivo (igual que el chat con la mentora).
+      backend.sendShelterDirectMessage(householdId, from, text).catch((err) => console.error('No se pudo enviar el mensaje directo:', err));
+      return;
+    }
     const entry = { id: `sm${Date.now()}`, from, text, time: 'ahora' };
     setShelterMessages((prev) => ({ ...prev, [householdId]: [...(prev[householdId] || []), entry] }));
-    if (from === 'refugio') {
-      const h = households.find((x) => x.id === householdId);
-      notifyBrowser('Mensaje de tu refugio', text);
-      void h;
-    }
-    // Nota: en esta etapa el hilo refugio↔familia vive solo en memoria de
-    // la sesión (no tiene todavía su propia tabla en Supabase); el chat con
-    // la mentora sí persiste de verdad cuando hay backend conectado.
+    if (from === 'refugio') notifyBrowser('Mensaje de tu refugio', text);
   };
 
   const sendShelterMessage = (text) => sendHouseholdMessage(currentHouseholdId, 'familia', text);
@@ -696,18 +739,25 @@ export function AppProvider({ children }) {
       ...data,
     };
     setAdmins((prev) => [newAdmin, ...prev]);
-    logAction('Creó una cuenta de administrador', `${newAdmin.name} (${newAdmin.role})`);
-    // Nota: en modo real, la cuenta de auth (email/contraseña) de este admin
-    // todavía se crea aparte (ver sección "Backend real" del README); esto
-    // deja la fila lista para vincularla con auth_user_id cuando inicie sesión.
+    logAction('Invitó una cuenta de administrador', `${newAdmin.name} (${newAdmin.role})`);
     if (backendEnabled) {
+      // La Edge Function invite-admin crea de una la cuenta de Auth (le
+      // manda un email para elegir contraseña) y la fila en `admins`. Si
+      // todavía no está desplegada, caemos al alta manual de antes y
+      // avisamos en la consola (ver supabase/functions/invite-admin).
       backend
-        .insertAdmin({ name: newAdmin.name, email: newAdmin.email, role: newAdmin.role, status: newAdmin.status })
-        .then(({ data: row, error }) => {
-          if (error) throw error;
-          setAdmins((prev) => prev.map((x) => (x.id === newAdmin.id ? { ...x, id: row.id } : x)));
-        })
-        .catch((err) => console.error(err));
+        .inviteAdmin({ name: newAdmin.name, email: newAdmin.email, role: newAdmin.role })
+        .then((row) => setAdmins((prev) => prev.map((x) => (x.id === newAdmin.id ? row : x))))
+        .catch((err) => {
+          console.error('No se pudo invitar automáticamente (¿está desplegada la función invite-admin?):', err);
+          backend
+            .insertAdmin({ name: newAdmin.name, email: newAdmin.email, role: newAdmin.role, status: newAdmin.status })
+            .then(({ data: row, error }) => {
+              if (error) throw error;
+              setAdmins((prev) => prev.map((x) => (x.id === newAdmin.id ? { ...x, id: row.id } : x)));
+            })
+            .catch((err2) => console.error(err2));
+        });
     }
   };
 
@@ -841,6 +891,8 @@ export function AppProvider({ children }) {
     shelterMessagesByHousehold: shelterMessages,
     sendRefugioMessage,
     shelterNotifications: alertNotifications,
+    openHouseholdThread,
+    closeHouseholdThread,
 
     logout,
 

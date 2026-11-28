@@ -19,8 +19,11 @@ const mapHousehold = (h) => ({
   shelterId: h.shelter_id,
   status: h.status,
   alert: h.alert,
+  mentorId: h.mentor_id,
   joined: fmtDate(h.joined),
 });
+const mapMentor = (m) => ({ id: m.id, name: m.name, status: m.status });
+const mapShelterMessage = (m) => ({ id: m.id, from: m.sender, text: m.text, time: fmtTime(m.created_at), householdId: m.household_id });
 const mapPet = (p) => ({
   id: p.id,
   householdId: p.household_id,
@@ -58,13 +61,14 @@ const mapMessage = (m) => ({ id: m.id, from: m.sender, text: m.text, time: fmtTi
 
 // --- Lectura inicial de todo lo público/compartido ----------------------
 export async function fetchAll() {
-  const [shelters, households, pets, listings, admins, settings] = await Promise.all([
+  const [shelters, households, pets, listings, admins, settings, mentors] = await Promise.all([
     supabase.from('shelters').select('*').order('joined', { ascending: false }),
     supabase.from('households').select('*').order('joined', { ascending: false }),
     supabase.from('pets').select('*'),
     supabase.from('listings').select('*').order('created_at', { ascending: false }),
     supabase.from('admins').select('*'),
     supabase.from('platform_settings').select('*').eq('id', 1).single(),
+    supabase.from('mentors').select('*').order('name'),
   ]);
   return {
     shelters: (shelters.data || []).map(mapShelter),
@@ -72,6 +76,7 @@ export async function fetchAll() {
     pets: (pets.data || []).map(mapPet),
     listings: (listings.data || []).map(mapListing),
     admins: (admins.data || []).map(mapAdmin),
+    mentors: (mentors.data || []).map(mapMentor),
     settings: settings.data
       ? {
           requireShelterVerification: settings.data.require_shelter_verification,
@@ -119,6 +124,39 @@ export async function sendMessage(householdId, from, text) {
     .single();
   if (error) throw error;
   return mapMessage(data);
+}
+
+// --- Mensajería directa refugio ↔ familia (hilo separado del chat con
+//     la mentora) --------------------------------------------------------
+export async function fetchShelterMessages(householdId) {
+  const { data } = await supabase
+    .from('shelter_messages')
+    .select('*')
+    .eq('household_id', householdId)
+    .order('created_at', { ascending: true });
+  return (data || []).map(mapShelterMessage);
+}
+
+export function subscribeShelterMessages(householdId, onInsert) {
+  const channel = supabase
+    .channel(`shelter-messages-${householdId}`)
+    .on(
+      'postgres_changes',
+      { event: 'INSERT', schema: 'public', table: 'shelter_messages', filter: `household_id=eq.${householdId}` },
+      (payload) => onInsert(mapShelterMessage(payload.new))
+    )
+    .subscribe();
+  return () => supabase.removeChannel(channel);
+}
+
+export async function sendShelterDirectMessage(householdId, from, text) {
+  const { data, error } = await supabase
+    .from('shelter_messages')
+    .insert({ household_id: householdId, sender: from, text })
+    .select()
+    .single();
+  if (error) throw error;
+  return mapShelterMessage(data);
 }
 
 // --- Storage: fotos de mascotas (sacadas con el celular o de la galería) -
@@ -214,6 +252,7 @@ export const writeHousehold = (id, data) => {
   if ('shelterId' in data) patch.shelter_id = data.shelterId;
   if ('status' in data) patch.status = data.status;
   if ('alert' in data) patch.alert = data.alert;
+  if ('mentorId' in data) patch.mentor_id = data.mentorId;
   return supabase.from('households').update(patch).eq('id', id);
 };
 export const deleteHousehold = (id) => supabase.from('households').delete().eq('id', id);
@@ -277,6 +316,20 @@ export const deleteListing = (id) => supabase.from('listings').delete().eq('id',
 export const writeAdmin = (id, data) => supabase.from('admins').update(data).eq('id', id);
 export const insertAdmin = (data) => supabase.from('admins').insert(data).select().single();
 export const deleteAdmin = (id) => supabase.from('admins').delete().eq('id', id);
+
+// Invita a un admin nuevo (crea su cuenta de Auth + su fila en `admins`)
+// en un solo paso, a través de la Edge Function `invite-admin` (ver
+// supabase/functions/invite-admin). Requiere que esa función ya esté
+// desplegada en el proyecto de Supabase; si no lo está, esta llamada
+// falla y el store cae de vuelta al alta manual (ver README).
+export async function inviteAdmin({ name, email, role }) {
+  const { data, error } = await supabase.functions.invoke('invite-admin', {
+    body: { name, email, role },
+  });
+  if (error) throw error;
+  if (data?.error) throw new Error(data.error);
+  return mapAdmin(data.admin);
+}
 
 export const writeSettings = (data) => {
   const patch = {};
