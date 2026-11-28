@@ -287,11 +287,22 @@ npm run build
 npm run preview
 ```
 
+## Mentoras y mensajería
+
+- El refugio asigna o cambia la mentora de cada hogar desde **Familias → (abrir un hogar) → Mentora asignada**. El adoptante ve en **Mentora** a la mentora que realmente le asignaron (o un estado "Sin asignar" si todavía no le pusieron ninguna), en vez de un nombre fijo.
+- Además del chat con la mentora, el refugio tiene un canal separado de **mensajería directa** con cada hogar (mismo panel de "Familias"), y el adoptante lo ve en la pestaña **Refugio**. Son dos hilos distintos: uno es para dudas de cuidado con la mentora, el otro es la línea directa con el refugio.
+
+## Notificaciones
+
+- La campanita (arriba a la izquierda) muestra, para el adoptante, las tareas de cuidado pendientes de sus mascotas (vacunas, desparasitación, etc.), y para el refugio, los hogares marcados con alerta ("Requiere seguimiento").
+- Desde la misma campanita se puede activar el permiso de notificaciones nativas del navegador; con el permiso otorgado, un mensaje nuevo del refugio también dispara una notificación del sistema.
+
 ## Próximos pasos
 
 - ✅ Backend real (Supabase): auth, base de datos, storage de imágenes y chat persistente — ver sección "Backend real (Supabase)"
-- Notificaciones push para recordatorios de cuidados y alertas del refugio
-- Asignación real de mentoras desde el panel del refugio (hoy "Marina Acosta" es fija)
-- Mensajería directa entre refugio y familia adoptante (hoy el chat es solo adoptante ↔ mentora)
+- ✅ Asignación real de mentoras desde el panel del refugio — ver sección "Mentoras y mensajería"
+- ✅ Mensajería directa entre refugio y familia adoptante — ver sección "Mentoras y mensajería"
+- ✅ Notificaciones de cuidados y alertas (campanita en la app + notificaciones nativas del navegador) — ver sección "Notificaciones"
 - Endurecer las políticas de seguridad (RLS) de Supabase antes de producción, en especial los permisos de moderador vs. super admin a nivel de base (hoy esa distinción vive solo en el frontend)
 - Dar de alta la cuenta de Supabase Auth del admin automáticamente al invitarlo desde "Equipo" (hoy hay que crearla a mano en Supabase)
+- Persistir en Supabase la asignación de mentora, la mensajería directa refugio↔familia y las notificaciones (hoy viven en memoria de la sesión; la mentora asignada sí se guarda si hay backend conectado)

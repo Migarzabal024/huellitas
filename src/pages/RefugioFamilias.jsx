@@ -3,9 +3,11 @@ import { useApp } from '../data/store';
 import { StatusBadge } from './RefugioHome';
 
 export default function RefugioFamilias() {
-  const { shelterHouseholds, allPets } = useApp();
+  const { shelterHouseholds, allPets, mentors, assignMentor, shelterMessagesByHousehold, sendRefugioMessage } = useApp();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('Todos');
+  const [openId, setOpenId] = useState(null);
+  const [draft, setDraft] = useState('');
 
   const filters = ['Todos', 'Al día', 'En adaptación', 'Requiere seguimiento'];
 
@@ -52,9 +54,16 @@ export default function RefugioFamilias() {
       <div className="space-y-3">
         {filtered.map((h) => {
           const hPets = petsOf(h.id);
+          const isOpen = openId === h.id;
+          const mentor = mentors.find((m) => m.id === h.mentorId);
+          const thread = shelterMessagesByHousehold[h.id] || [];
           return (
             <div key={h.id} className="bg-white rounded-2xl card-shadow px-4 py-4">
-              <div className="flex items-center gap-4">
+              <button
+                type="button"
+                onClick={() => setOpenId(isOpen ? null : h.id)}
+                className="w-full flex items-center gap-4 text-left"
+              >
                 <div className="w-11 h-11 bg-[var(--color-sage)] blob-shape flex items-center justify-center text-lg shrink-0">
                   {h.members.length > 1 ? '👥' : '🐾'}
                 </div>
@@ -63,7 +72,7 @@ export default function RefugioFamilias() {
                   <p className="text-sm text-ink/50">{h.email}</p>
                 </div>
                 <StatusBadge status={h.status} />
-              </div>
+              </button>
               <div className="mt-3 flex flex-wrap gap-2">
                 {hPets.map((p) => (
                   <span key={p.id} className="text-xs font-semibold px-2.5 py-1 rounded-full bg-[var(--color-cream)] border border-[var(--color-line)]">
@@ -73,6 +82,63 @@ export default function RefugioFamilias() {
                 {hPets.length === 0 && <span className="text-xs text-ink/40">Sin mascotas cargadas</span>}
               </div>
               <p className="text-xs text-ink/40 mt-3">Adopción desde {h.joined}</p>
+              <p className="text-xs text-ink/40 mt-1">
+                Mentora: <span className="font-semibold text-ink/60">{mentor?.name || 'Sin asignar'}</span>
+              </p>
+
+              {isOpen && (
+                <div className="mt-4 pt-4 border-t border-[var(--color-line)] space-y-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-ink/60 mb-1.5">Mentora asignada</label>
+                    <select
+                      value={h.mentorId || ''}
+                      onChange={(e) => assignMentor(h.id, e.target.value || null)}
+                      className="w-full rounded-xl border border-[var(--color-line)] bg-white px-3 py-2 text-sm outline-none focus:border-[var(--color-forest)]"
+                    >
+                      <option value="">Sin asignar</option>
+                      {mentors.map((m) => (
+                        <option key={m.id} value={m.id}>{m.name}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-ink/60 mb-1.5">Mensaje directo con la familia</label>
+                    <div className="max-h-40 overflow-y-auto space-y-2 bg-[var(--color-cream)]/60 rounded-xl p-3">
+                      {thread.length === 0 && <p className="text-xs text-ink/40 text-center py-2">Todavía no hablaron por acá.</p>}
+                      {thread.map((m) => (
+                        <div key={m.id} className={`flex ${m.from === 'refugio' ? 'justify-end' : 'justify-start'}`}>
+                          <div className={`max-w-[80%] rounded-xl px-3 py-1.5 text-xs ${m.from === 'refugio' ? 'bg-[var(--color-forest)] text-white' : 'bg-white'}`}>
+                            {m.text}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        if (!draft.trim()) return;
+                        sendRefugioMessage(h.id, draft);
+                        setDraft('');
+                      }}
+                      className="mt-2 flex gap-2"
+                    >
+                      <input
+                        value={draft}
+                        onChange={(e) => setDraft(e.target.value)}
+                        placeholder="Escribile a la familia..."
+                        className="flex-1 rounded-full border border-[var(--color-line)] bg-white px-3 py-2 text-xs outline-none focus:border-[var(--color-forest)]"
+                      />
+                      <button
+                        type="submit"
+                        className="btn-playful px-4 py-2 rounded-full bg-[var(--color-forest)] text-white text-xs font-bold shrink-0"
+                      >
+                        Enviar
+                      </button>
+                    </form>
+                  </div>
+                </div>
+              )}
             </div>
           );
         })}

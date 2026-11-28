@@ -1,6 +1,7 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useApp } from '../data/store';
 import { ThemeToggle } from './AppShell';
+import { NotificationBell } from './NotificationBell';
 
 const navItems = [
   { to: '/refugio/inicio', label: 'Inicio', icon: HomeIcon },
@@ -10,7 +11,7 @@ const navItems = [
 ];
 
 export default function RefugioShell() {
-  const { logout: doLogout, theme, toggleTheme } = useApp();
+  const { logout: doLogout, theme, toggleTheme, shelterNotifications } = useApp();
   const navigate = useNavigate();
 
   const logout = () => {
@@ -21,7 +22,10 @@ export default function RefugioShell() {
   return (
     <div className="min-h-screen bg-[var(--color-cream)] md:flex">
       <aside className="hidden md:flex md:flex-col md:w-64 md:shrink-0 border-r border-[var(--color-line)] bg-white px-5 py-6">
-        <Brand />
+        <div className="flex items-center justify-between">
+          <Brand />
+          <NotificationBell items={shelterNotifications} emptyLabel="Sin alertas por ahora" />
+        </div>
         <nav className="mt-10 flex flex-col gap-1">
           {navItems.map((item) => (
             <SideLink key={item.to} {...item} />
@@ -38,6 +42,7 @@ export default function RefugioShell() {
       <header className="md:hidden sticky top-0 z-20 flex items-center justify-between px-5 py-4 bg-white/90 backdrop-blur border-b border-[var(--color-line)]">
         <Brand compact />
         <div className="flex items-center gap-3">
+          <NotificationBell items={shelterNotifications} emptyLabel="Sin alertas por ahora" />
           <ThemeToggle theme={theme} onToggle={toggleTheme} compact />
           <button onClick={logout} className="text-xs font-semibold text-ink/40">Salir</button>
         </div>

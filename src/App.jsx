@@ -14,6 +14,7 @@ import Home from './pages/Home';
 import Calendario from './pages/Calendario';
 import FichaClinica from './pages/FichaClinica';
 import Mentora from './pages/Mentora';
+import MensajesRefugio from './pages/MensajesRefugio';
 import Ayuda from './pages/Ayuda';
 import RefugioHome from './pages/RefugioHome';
 import RefugioFamilias from './pages/RefugioFamilias';
@@ -107,6 +108,7 @@ function AppRoutes() {
         <Route path="/ficha-clinica" element={<FichaClinica />} />
         <Route path="/adoptar" element={<Adoptar />} />
         <Route path="/mentora" element={<Mentora />} />
+        <Route path="/mensajes-refugio" element={<MensajesRefugio />} />
         <Route path="/ayuda" element={<Ayuda />} />
       </Route>
       <Route

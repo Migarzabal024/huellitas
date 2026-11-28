@@ -1,5 +1,6 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useApp } from '../data/store';
+import { NotificationBell } from './NotificationBell';
 
 const navItems = [
   { to: '/inicio', label: 'Inicio', icon: HomeIcon },
@@ -7,11 +8,12 @@ const navItems = [
   { to: '/ficha-clinica', label: 'Ficha clínica', icon: HeartIcon },
   { to: '/adoptar', label: 'Adoptar', icon: PawIcon },
   { to: '/mentora', label: 'Mentora', icon: ChatIcon },
+  { to: '/mensajes-refugio', label: 'Refugio', icon: HouseIcon },
   { to: '/ayuda', label: 'Ayuda', icon: BookIcon },
 ];
 
 export default function AppShell() {
-  const { logout, theme, toggleTheme } = useApp();
+  const { logout, theme, toggleTheme, notifications } = useApp();
   const navigate = useNavigate();
 
   const handleLogout = () => {
@@ -23,7 +25,10 @@ export default function AppShell() {
     <div className="min-h-screen bg-[var(--color-cream)] md:flex">
       {/* Desktop sidebar */}
       <aside className="hidden md:flex md:flex-col md:w-64 md:shrink-0 border-r border-[var(--color-line)] bg-white px-5 py-6">
-        <Brand />
+        <div className="flex items-center justify-between">
+          <Brand />
+          <NotificationBell items={notifications} emptyLabel="Sin tareas pendientes" />
+        </div>
         <nav className="mt-10 flex flex-col gap-1">
           {navItems.map((item) => (
             <SideLink key={item.to} {...item} />
@@ -41,6 +46,7 @@ export default function AppShell() {
       <header className="md:hidden sticky top-0 z-20 flex items-center justify-between px-5 py-4 bg-white/90 backdrop-blur border-b border-[var(--color-line)]">
         <Brand compact />
         <div className="flex items-center gap-3">
+          <NotificationBell items={notifications} emptyLabel="Sin tareas pendientes" />
           <ThemeToggle theme={theme} onToggle={toggleTheme} compact />
           <button onClick={handleLogout} className="text-xs font-semibold text-ink/40">Salir</button>
         </div>
@@ -177,6 +183,15 @@ function ChatIcon({ className }) {
   return (
     <svg viewBox="0 0 24 24" fill="none" className={className}>
       <path d="M4 5h16v11H9l-4 4v-4H4V5Z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+    </svg>
+  );
+}
+function HouseIcon({ className }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={className}>
+      <path d="M4 11.5 12 4l8 7.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M6 10v9a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-9" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M9.5 20v-5h5v5" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
     </svg>
   );
 }

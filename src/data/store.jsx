@@ -51,6 +51,13 @@ const initialAdmins = [
   { id: 'a2', name: 'Pedro Luna', email: 'moderador@huellitas.app', role: 'Moderador', status: 'Activo', joined: '20 may 2026' },
 ];
 
+// --- Mentoras (equipo de acompañamiento de cada refugio) -------------
+const initialMentors = [
+  { id: 'me1', name: 'Marina Acosta', status: 'En línea · suele responder rápido' },
+  { id: 'me2', name: 'Lucas Fernández', status: 'Responde por la tarde' },
+  { id: 'me3', name: 'Rocío Páez', status: 'En línea · suele responder rápido' },
+];
+
 // --- Refugios --------------------------------------------------------
 const initialShelters = [
   { id: 'sh1', name: 'Refugio Patitas Felices', email: 'contacto@patitasfelices.org', city: 'Buenos Aires', joined: '2 feb 2026', status: 'Activo' },
@@ -61,11 +68,11 @@ const initialShelters = [
 
 // --- Hogares adoptantes (1 o 2 personas: puede ser pareja) ------------
 const initialHouseholds = [
-  { id: 'ho1', members: ['Camila Suárez', 'Nicolás Ibarra'], email: 'cami@email.com', city: 'Buenos Aires', shelterId: 'sh1', joined: '12 ago 2026', status: 'En adaptación', alert: false },
-  { id: 'ho2', members: ['Juan Pérez'], email: 'juan.perez@email.com', city: 'La Plata', shelterId: 'sh1', joined: '3 jul 2026', status: 'Al día', alert: false },
-  { id: 'ho3', members: ['Fiorella Gómez'], email: 'fiorella.g@email.com', city: 'Mar del Plata', shelterId: 'sh2', joined: '28 oct 2026', status: 'Requiere seguimiento', alert: true },
-  { id: 'ho4', members: ['Diego Ramos', 'Sol Medina'], email: 'diego.ramos@email.com', city: 'Rosario', shelterId: 'sh2', joined: '15 sep 2026', status: 'Al día', alert: false },
-  { id: 'ho5', members: ['Valentina Rodríguez'], email: 'valen.rodriguez@email.com', city: 'Córdoba', shelterId: 'sh4', joined: '2 nov 2026', status: 'En adaptación', alert: false },
+  { id: 'ho1', members: ['Camila Suárez', 'Nicolás Ibarra'], email: 'cami@email.com', city: 'Buenos Aires', shelterId: 'sh1', joined: '12 ago 2026', status: 'En adaptación', alert: false, mentorId: 'me1' },
+  { id: 'ho2', members: ['Juan Pérez'], email: 'juan.perez@email.com', city: 'La Plata', shelterId: 'sh1', joined: '3 jul 2026', status: 'Al día', alert: false, mentorId: 'me1' },
+  { id: 'ho3', members: ['Fiorella Gómez'], email: 'fiorella.g@email.com', city: 'Mar del Plata', shelterId: 'sh2', joined: '28 oct 2026', status: 'Requiere seguimiento', alert: true, mentorId: 'me2' },
+  { id: 'ho4', members: ['Diego Ramos', 'Sol Medina'], email: 'diego.ramos@email.com', city: 'Rosario', shelterId: 'sh2', joined: '15 sep 2026', status: 'Al día', alert: false, mentorId: null },
+  { id: 'ho5', members: ['Valentina Rodríguez'], email: 'valen.rodriguez@email.com', city: 'Córdoba', shelterId: 'sh4', joined: '2 nov 2026', status: 'En adaptación', alert: false, mentorId: null },
 ];
 
 // --- Mascotas (cada una pertenece a un único hogar, un hogar puede tener
@@ -106,6 +113,15 @@ const initialListings = [
   { id: 'l3', shelterId: 'sh2', name: 'Perla', species: 'Perro', breed: 'Labrador mix', age: '1 año', sex: 'Hembra', description: 'Muy sociable, le encanta jugar con chicos.', photo: pawAvatar('Perla', '🐶') },
   { id: 'l4', shelterId: 'sh4', name: 'Oliver', species: 'Gato', breed: 'Siamés', age: '5 meses', sex: 'Macho', description: 'Curioso y energético, busca una familia activa.', photo: pawAvatar('Oliver', '🐱') },
 ];
+
+// --- Mensajería directa refugio ↔ familia (separada del chat con la
+//     mentora): un hilo por hogar adoptante. --------------------------
+const initialShelterMessages = {
+  ho1: [
+    { id: 'sm1', from: 'refugio', text: 'Hola Cami, ¿cómo va la adaptación de Lola y Rocky?', time: 'ayer' },
+    { id: 'sm2', from: 'familia', text: '¡Hola! Muy bien, ya se llevan genial con nosotros 🐾', time: 'ayer' },
+  ],
+};
 
 const defaultSettings = {
   requireShelterVerification: true,
@@ -159,6 +175,30 @@ export function AppProvider({ children }) {
   const [settings, setSettings] = useState(defaultSettings);
   const [admins, setAdmins] = useState(initialAdmins);
   const [auditLog, setAuditLog] = useState([]);
+  const [mentors] = useState(initialMentors);
+  const [shelterMessages, setShelterMessages] = useState(initialShelterMessages);
+
+  // Notificaciones nativas del navegador: permiso pedido por el usuario
+  // desde la campanita. Sin permiso, las alertas solo se ven dentro de la
+  // app (no hace falta para que la app funcione).
+  const [notifPermission, setNotifPermission] = useState(
+    typeof Notification !== 'undefined' ? Notification.permission : 'unsupported'
+  );
+
+  const requestNotifPermission = async () => {
+    if (typeof Notification === 'undefined') return;
+    const result = await Notification.requestPermission();
+    setNotifPermission(result);
+  };
+
+  const notifyBrowser = (title, body) => {
+    if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+    try {
+      new Notification(title, { body, icon: undefined });
+    } catch {
+      // algunos navegadores/entornos no soportan `new Notification`, no pasa nada
+    }
+  };
 
   // Qué hogar/refugio corresponde a la sesión actualmente logueada, y qué
   // mascota del hogar se está viendo (un hogar puede tener varias).
@@ -244,6 +284,35 @@ export function AppProvider({ children }) {
     shelterName: shelters.find((s) => s.id === l.shelterId)?.name || 'Refugio',
   }));
 
+  // Mentora realmente asignada al hogar logueado (antes era un nombre fijo
+  // para todos). Si el refugio todavía no asignó ninguna, mostramos un
+  // estado vacío en vez de inventar una.
+  const assignedMentor = mentors.find((m) => m.id === household?.mentorId) || null;
+
+  // Hilo de mensajería directa (refugio ↔ familia) del hogar logueado /
+  // visto, separado del chat con la mentora.
+  const householdMessages = shelterMessages[currentHouseholdId] || [];
+
+  // --- Centro de notificaciones ---------------------------------------
+  // Adoptante: tareas de cuidado pendientes de sus propias mascotas.
+  const myTaskNotifications = myPets.flatMap((p) =>
+    p.tasks.filter((t) => !t.done).map((t) => ({
+      id: `task-${t.id}`,
+      kind: 'tarea',
+      title: `${t.title} · ${p.name}`,
+      detail: `${t.date} · ${t.subtitle}`,
+    }))
+  );
+  // Refugio: hogares marcados con alerta (requieren seguimiento).
+  const alertNotifications = shelterHouseholds
+    .filter((h) => h.alert)
+    .map((h) => ({
+      id: `alert-${h.id}`,
+      kind: 'alerta',
+      title: `${h.members.join(' y ')} requiere seguimiento`,
+      detail: 'Marcado con alerta por el equipo del refugio',
+    }));
+
   const toggleTask = (taskId) => {
     if (!selectedPet) return;
     setPets((prev) =>
@@ -269,6 +338,35 @@ export function AppProvider({ children }) {
       { id: `m${prev.length + 1}`, from: 'me', text, time: 'ahora' },
     ]);
   };
+
+  // El refugio asigna o cambia la mentora de acompañamiento de un hogar.
+  const assignMentor = (householdId, mentorId) => {
+    const h = households.find((x) => x.id === householdId);
+    const m = mentors.find((x) => x.id === mentorId);
+    setHouseholds((prev) => prev.map((x) => (x.id === householdId ? { ...x, mentorId } : x)));
+    if (currentAdmin) logAction('Asignó una mentora', `${m?.name || 'Sin asignar'} → ${h?.members?.join(' y ') || householdId}`);
+    if (backendEnabled) backend.writeHousehold(householdId, { mentorId }).catch((err) => console.error('No se pudo guardar la mentora asignada:', err));
+  };
+
+  // Mensajería directa refugio ↔ familia, separada del chat con la
+  // mentora. `from` es 'familia' (lo manda el hogar adoptante) o
+  // 'refugio' (lo manda el panel del refugio).
+  const sendHouseholdMessage = (householdId, from, text) => {
+    if (!householdId || !text.trim()) return;
+    const entry = { id: `sm${Date.now()}`, from, text, time: 'ahora' };
+    setShelterMessages((prev) => ({ ...prev, [householdId]: [...(prev[householdId] || []), entry] }));
+    if (from === 'refugio') {
+      const h = households.find((x) => x.id === householdId);
+      notifyBrowser('Mensaje de tu refugio', text);
+      void h;
+    }
+    // Nota: en esta etapa el hilo refugio↔familia vive solo en memoria de
+    // la sesión (no tiene todavía su propia tabla en Supabase); el chat con
+    // la mentora sí persiste de verdad cuando hay backend conectado.
+  };
+
+  const sendShelterMessage = (text) => sendHouseholdMessage(currentHouseholdId, 'familia', text);
+  const sendRefugioMessage = (householdId, text) => sendHouseholdMessage(householdId, 'refugio', text);
 
   // Sube una foto real (cámara del celular o galería) a Supabase Storage
   // cuando hay backend conectado; si no, cae al modo demo (data URL local,
@@ -721,7 +819,12 @@ export function AppProvider({ children }) {
     registerOwner,
     loginOwner,
     listings: listingsWithShelter,
-    mentor: { name: 'Marina Acosta', status: 'En línea · suele responder rápido' },
+    mentor: assignedMentor || { name: 'Sin asignar', status: 'Tu refugio todavía no te asignó una mentora' },
+    householdMessages,
+    sendShelterMessage,
+    notifications: myTaskNotifications,
+    notifPermission,
+    requestNotifPermission,
 
     // --- sesión de refugio ---
     shelter,
@@ -733,6 +836,11 @@ export function AppProvider({ children }) {
     removeListing,
     registerShelter,
     loginShelter,
+    mentors,
+    assignMentor,
+    shelterMessagesByHousehold: shelterMessages,
+    sendRefugioMessage,
+    shelterNotifications: alertNotifications,
 
     logout,
 

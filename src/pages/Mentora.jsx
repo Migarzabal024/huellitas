@@ -4,6 +4,13 @@ import { useApp } from '../data/store';
 export default function Mentora() {
   const { mentor, messages, sendMessage } = useApp();
   const [draft, setDraft] = useState('');
+  const hasMentor = mentor.name !== 'Sin asignar';
+  const initials = mentor.name
+    .split(' ')
+    .map((w) => w[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
 
   const handleSend = (e) => {
     e.preventDefault();
@@ -15,8 +22,8 @@ export default function Mentora() {
     <div className="space-y-5 flex flex-col h-[calc(100vh-7rem)] md:h-[calc(100vh-6rem)]">
       <div className="flex items-center gap-4 bg-white rounded-2xl card-shadow px-5 py-4 shrink-0">
         <div className="w-12 h-12 rounded-full bg-[var(--color-coral)]/15 text-[var(--color-coral)] font-bold flex items-center justify-center relative">
-          MA
-          <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-[var(--color-forest)] border-2 border-white" />
+          {initials}
+          {hasMentor && <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-[var(--color-forest)] border-2 border-white" />}
         </div>
         <div className="flex-1">
           <p className="text-xs font-semibold uppercase tracking-wide text-ink/40">Tu mentora asignada</p>
@@ -50,12 +57,14 @@ export default function Mentora() {
         <input
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          placeholder="Escribile a Marina..."
-          className="flex-1 rounded-full border border-[var(--color-line)] bg-white px-4 py-3 text-sm outline-none focus:border-[var(--color-forest)]"
+          disabled={!hasMentor}
+          placeholder={hasMentor ? `Escribile a ${mentor.name.split(' ')[0]}...` : 'Esperando que te asignen una mentora...'}
+          className="flex-1 rounded-full border border-[var(--color-line)] bg-white px-4 py-3 text-sm outline-none focus:border-[var(--color-forest)] disabled:opacity-60"
         />
         <button
           type="submit"
-          className="btn-playful w-11 h-11 rounded-full bg-[var(--color-coral)] text-[var(--color-ink-fixed)] flex items-center justify-center shrink-0"
+          disabled={!hasMentor}
+          className="btn-playful w-11 h-11 rounded-full bg-[var(--color-coral)] text-[var(--color-ink-fixed)] flex items-center justify-center shrink-0 disabled:opacity-60"
         >
           ➤
         </button>
