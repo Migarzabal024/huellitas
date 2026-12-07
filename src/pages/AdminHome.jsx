@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { useApp } from '../data/store';
 
 export default function AdminHome() {
-  const { households, shelters, allPets } = useApp();
+  const { households, shelters, allPets, isSuperAdmin } = useApp();
 
   const activeHouseholds = households.filter((h) => h.status !== 'Suspendido').length;
   const suspendedHouseholds = households.filter((h) => h.status === 'Suspendido').length;
@@ -102,12 +102,14 @@ export default function AdminHome() {
         </div>
       </div>
 
-      <Link
-        to="/admin/configuracion"
-        className="block rounded-2xl bg-[var(--color-ink)] text-white px-5 py-4 text-sm font-semibold"
-      >
-        Ajustar parámetros de la plataforma →
-      </Link>
+      {isSuperAdmin && (
+        <Link
+          to="/admin/configuracion"
+          className="block rounded-2xl bg-[var(--color-ink)] text-white px-5 py-4 text-sm font-semibold"
+        >
+          Ajustar parámetros de la plataforma →
+        </Link>
+      )}
     </div>
   );
 }
